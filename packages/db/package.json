@@ -1,0 +1,22 @@
+{
+  "name": "@reelpool/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PostgreSQL schema and migrations (Prisma). Ledger invariants are also enforced in SQL.",
+  "type": "module",
+  "scripts": {
+    "validate": "prisma validate",
+    "format": "prisma format",
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.1"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "prisma": "^7.10.1",
+    "typescript": "^5.9.0"
+  }
+}

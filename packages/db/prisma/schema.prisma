@@ -1,0 +1,602 @@
+// Reelpool (placeholder brand) — core schema, Phase 1.
+// Conventions:
+//   * Money: BigInt minor units + ISO currency on the same row. Never Float/Decimal for amounts.
+//   * Percentages: Int basis points (10000 = 100%).
+//   * IDs: UUIDv7 (time-ordered).
+//   * Invariants Prisma cannot express (ledger entries sum to zero, one FINAL reward run per
+//     campaign, insert-only audit log) live in hand-written SQL migrations. See docs/adr/0003.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Reference ─────────────
+
+model Country {
+  code          String   @id @db.Char(2) // ISO 3166-1 alpha-2
+  name          String
+  currency      String   @db.Char(3)
+  defaultLocale String   @default("en")
+  timezone      String
+  isActive      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  users     User[]
+  campaigns Campaign[]
+  settings  Setting[]
+}
+
+/// Configurable business rules (commission, limits, payout minimum). countryCode null = global default.
+model Setting {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  key         String
+  countryCode String?  @db.Char(2)
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+
+  country Country? @relation(fields: [countryCode], references: [code])
+
+  @@unique([key, countryCode])
+}
+
+// ───────────── Identity & access ─────────────
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  email           String     @unique // stored lower-cased by the API
+  emailVerifiedAt DateTime?
+  phone           String?
+  phoneVerifiedAt DateTime?
+  passwordHash    String // argon2id
+  mfaSecretEnc    String? // TOTP secret, encrypted at rest
+  status          UserStatus @default(PENDING_VERIFICATION)
+  countryCode     String     @db.Char(2)
+  locale          String     @default("en")
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  country         Country          @relation(fields: [countryCode], references: [code])
+  sessions        Session[]
+  roles           UserRole[]
+  creatorProfile  CreatorProfile?
+  businessMembers BusinessMember[]
+  notifications   Notification[]
+}
+
+model Session {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique // only a hash of the cookie token is stored
+  ip        String?
+  userAgent String?
+  mfaPassed Boolean   @default(false)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Role {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  key         String           @unique // creator, business_member, admin, super_admin, ...
+  name        String
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id    String           @id @default(uuid(7)) @db.Uuid
+  key   String           @unique // e.g. campaign.approve, payout.mark_paid, settings.commission.update
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+/// countryCode scopes a role to one country (regional admins). Null = global.
+model UserRole {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  userId      String  @db.Uuid
+  roleId      String  @db.Uuid
+  countryCode String? @db.Char(2)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId, countryCode])
+}
+
+// ───────────── Creators ─────────────
+
+model CreatorProfile {
+  userId      String   @id @db.Uuid
+  displayName String
+  bio         String?
+  city        String?
+  birthYear   Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  socialAccounts SocialAccount[]
+  participations Participation[]
+  payouts        Payout[]
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  TIKTOK
+}
+
+enum SocialAccountStatus {
+  CONNECTED
+  TOKEN_EXPIRED
+  DISCONNECTED
+}
+
+model SocialAccount {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  creatorId       String              @db.Uuid
+  platform        SocialPlatform
+  platformUserId  String
+  handle          String
+  accessTokenEnc  String? // encrypted at rest; deleted on disconnect
+  refreshTokenEnc String?
+  tokenExpiresAt  DateTime?
+  followerCount   Int?
+  status          SocialAccountStatus @default(CONNECTED)
+  connectedAt     DateTime            @default(now())
+  disconnectedAt  DateTime?
+
+  creator     CreatorProfile @relation(fields: [creatorId], references: [userId])
+  submissions Submission[]
+
+  // One platform account can belong to exactly one creator.
+  @@unique([platform, platformUserId])
+  @@index([creatorId])
+}
+
+// ───────────── Businesses ─────────────
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model Business {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  legalName          String
+  displayName        String
+  countryCode        String             @db.Char(2)
+  website            String?
+  logoKey            String?
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  members   BusinessMember[]
+  campaigns Campaign[]
+}
+
+enum BusinessMemberRole {
+  OWNER
+  MANAGER
+  VIEWER
+}
+
+model BusinessMember {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  businessId String             @db.Uuid
+  userId     String             @db.Uuid
+  role       BusinessMemberRole
+  createdAt  DateTime           @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+}
+
+// ───────────── Campaigns ─────────────
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_REVIEW
+  PENDING_PAYMENT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  SUBMISSIONS_CLOSED
+  MEASURING
+  UNDER_VERIFICATION
+  REWARDS_FINALISED
+  PAYOUTS_PROCESSING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+  DISPUTED
+}
+
+model Campaign {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  businessId   String           @db.Uuid
+  countryCode  String           @db.Char(2)
+  title        String
+  category     String
+  brief        String
+  requirements Json // hashtags, mentions, disclosure text, do/don't lists
+  platforms    SocialPlatform[]
+  status       CampaignStatus   @default(DRAFT)
+  currency     String           @db.Char(3)
+
+  // Financial terms are snapshotted when funded; later config changes never alter them.
+  budgetMinor         BigInt
+  commissionBps       Int?
+  commissionMinor     BigInt?
+  poolMinor           BigInt?
+  maxShareBps         Int     @default(3000)
+  minEligibleViews    BigInt  @default(1000)
+  allowBusinessRepost Boolean @default(false)
+
+  startsAt           DateTime?
+  submissionDeadline DateTime?
+  measurementEndsAt  DateTime?
+  creatorEligibility Json? // min followers, cities, etc.
+  audienceBrief      Json? // target audience: guidance to creators, not a measured filter
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  business           Business              @relation(fields: [businessId], references: [id])
+  country            Country               @relation(fields: [countryCode], references: [code])
+  assets             CampaignAsset[]
+  statusEvents       CampaignStatusEvent[]
+  participations     Participation[]
+  rewardCalculations RewardCalculation[]
+  payments           Payment[]
+
+  @@index([status, countryCode])
+  @@index([businessId])
+}
+
+model CampaignAsset {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  campaignId String   @db.Uuid
+  storageKey String
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+}
+
+/// Append-only history of every status transition.
+model CampaignStatusEvent {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  campaignId String          @db.Uuid
+  fromStatus CampaignStatus?
+  toStatus   CampaignStatus
+  actorId    String?         @db.Uuid
+  reason     String?
+  createdAt  DateTime        @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+
+  @@index([campaignId, createdAt])
+}
+
+// ───────────── Participation & submissions ─────────────
+
+model Participation {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  campaignId  String    @db.Uuid
+  creatorId   String    @db.Uuid
+  joinedAt    DateTime  @default(now())
+  withdrawnAt DateTime?
+
+  campaign    Campaign       @relation(fields: [campaignId], references: [id])
+  creator     CreatorProfile @relation(fields: [creatorId], references: [userId])
+  submissions Submission[]
+
+  @@unique([campaignId, creatorId])
+}
+
+enum SubmissionStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  FLAGGED
+  DISQUALIFIED
+  VIDEO_REMOVED
+}
+
+model Submission {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  participationId String           @db.Uuid
+  socialAccountId String           @db.Uuid
+  platform        SocialPlatform
+  platformVideoId String
+  url             String
+  status          SubmissionStatus @default(PENDING_REVIEW)
+  approvedAt      DateTime? // measurement window starts at the first snapshot after this
+  reviewedById    String?          @db.Uuid
+  rejectionReason String?
+  excludedViews   BigInt           @default(0)
+  createdAt       DateTime         @default(now())
+
+  participation Participation  @relation(fields: [participationId], references: [id])
+  socialAccount SocialAccount  @relation(fields: [socialAccountId], references: [id])
+  snapshots     ViewSnapshot[]
+  fraudFlags    FraudFlag[]
+
+  // The same video can never be submitted twice, in any campaign.
+  @@unique([platform, platformVideoId])
+  @@index([participationId])
+  @@index([status])
+}
+
+enum SnapshotSource {
+  API
+  MANUAL
+}
+
+/// Append-only. Never updated or deleted while the campaign's records are retained.
+model ViewSnapshot {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  submissionId String         @db.Uuid
+  capturedAt   DateTime
+  views        BigInt
+  likes        BigInt?
+  comments     BigInt?
+  shares       BigInt?
+  source       SnapshotSource
+  rawResponse  Json? // exact API payload, for audit and metric-name changes
+  evidenceKey  String? // manual evidence file in object storage
+  recordedById String?        @db.Uuid // admin, for MANUAL snapshots
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+
+  @@index([submissionId, capturedAt])
+}
+
+enum FraudFlagStatus {
+  OPEN
+  DISMISSED
+  CONFIRMED
+}
+
+model FraudFlag {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  submissionId String          @db.Uuid
+  rule         String // e.g. velocity_spike, low_engagement_ratio
+  score        Int
+  details      Json
+  status       FraudFlagStatus @default(OPEN)
+  resolvedById String?         @db.Uuid
+  resolvedAt   DateTime?
+  createdAt    DateTime        @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+
+  @@index([status])
+}
+
+// ───────────── Rewards ─────────────
+
+enum RewardCalculationKind {
+  ESTIMATE
+  FINAL
+}
+
+/// Partial unique index (one FINAL per campaign) added in SQL migration.
+model RewardCalculation {
+  id                  String                @id @default(uuid(7)) @db.Uuid
+  campaignId          String                @db.Uuid
+  kind                RewardCalculationKind
+  algorithmVersion    String
+  inputHash           String
+  poolMinor           BigInt
+  allocatedMinor      BigInt
+  unallocatedMinor    BigInt
+  totalQualifiedViews BigInt
+  createdById         String?               @db.Uuid
+  createdAt           DateTime              @default(now())
+
+  campaign    Campaign           @relation(fields: [campaignId], references: [id])
+  allocations RewardAllocation[]
+
+  @@index([campaignId, kind])
+}
+
+model RewardAllocation {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  calculationId String  @db.Uuid
+  submissionId  String  @db.Uuid
+  creatorId     String  @db.Uuid
+  eligibleViews BigInt
+  amountMinor   BigInt
+  capped        Boolean
+  qualified     Boolean
+
+  calculation RewardCalculation @relation(fields: [calculationId], references: [id], onDelete: Cascade)
+
+  @@unique([calculationId, submissionId])
+}
+
+// ───────────── Ledger (double entry) ─────────────
+
+enum LedgerAccountType {
+  CASH_CLEARING // per payment provider
+  BUSINESS_PREPAID
+  CAMPAIGN_POOL // liability: owed to creators of a campaign
+  COMMISSION_DEFERRED
+  PLATFORM_REVENUE
+  CREATOR_PAYABLE // liability: finalised, owed to one creator
+  REFUNDS_PAYABLE
+}
+
+model LedgerAccount {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  type      LedgerAccountType
+  currency  String            @db.Char(3)
+  ownerType String? // campaign | creator | business | provider
+  ownerId   String?
+  createdAt DateTime          @default(now())
+
+  entries LedgerEntry[]
+
+  @@unique([type, currency, ownerType, ownerId])
+}
+
+/// Entries of a transaction must sum to zero (deferred constraint trigger in SQL migration).
+model LedgerTransaction {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  idempotencyKey String   @unique
+  kind           String // campaign_funded, rewards_finalised, payout_paid, refund_issued, ...
+  description    String?
+  referenceType  String?
+  referenceId    String?
+  createdById    String?  @db.Uuid
+  createdAt      DateTime @default(now())
+
+  entries LedgerEntry[]
+}
+
+model LedgerEntry {
+  id            String @id @default(uuid(7)) @db.Uuid
+  transactionId String @db.Uuid
+  accountId     String @db.Uuid
+  amountMinor   BigInt // signed: debit positive, credit negative
+  currency      String @db.Char(3)
+
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id])
+  account     LedgerAccount     @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@index([transactionId])
+}
+
+// ───────────── Money movement ─────────────
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  DISPUTED
+}
+
+model Payment {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  campaignId    String        @db.Uuid
+  provider      String // manual | areeba_sandbox | ...
+  providerRef   String
+  amountMinor   BigInt
+  currency      String        @db.Char(3)
+  status        PaymentStatus @default(PENDING)
+  proofKey      String? // bank transfer receipt for manual payments
+  confirmedById String?       @db.Uuid
+  confirmedAt   DateTime?
+  createdAt     DateTime      @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+
+  @@unique([provider, providerRef])
+}
+
+model WebhookEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  provider    String
+  eventId     String
+  signatureOk Boolean
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  error       String?
+
+  @@unique([provider, eventId])
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+model Payout {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  creatorId      String       @db.Uuid
+  method         String // bank_transfer | whish | omt
+  destinationEnc String // encrypted payout details snapshot
+  amountMinor    BigInt
+  currency       String       @db.Char(3)
+  status         PayoutStatus @default(REQUESTED)
+  idempotencyKey String       @unique
+  providerRef    String?
+  paidAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [userId])
+
+  @@index([creatorId, status])
+}
+
+// ───────────── Platform ─────────────
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  type      String
+  payload   Json
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+/// Insert-only (UPDATE/DELETE revoked from the app role in SQL migration).
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String // e.g. campaign.approve, settings.commission.update
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}

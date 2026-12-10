@@ -1,0 +1,19 @@
+{
+  "name": "reelpool",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "pnpm --filter @reelpool/db migrate:dev",
+    "db:validate": "pnpm --filter @reelpool/db validate"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.14",
+    "typescript": "^5.9.0"
+  }
+}

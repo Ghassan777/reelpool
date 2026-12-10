@@ -1,0 +1,27 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: reelpool, POSTGRES_PASSWORD: reelpool, POSTGRES_DB: reelpool }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U reelpool" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://reelpool:reelpool@localhost:5432/reelpool?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:validate
+      - run: pnpm --filter @reelpool/db migrate:deploy
+      - run: psql "postgresql://reelpool:reelpool@localhost:5432/reelpool" -f packages/db/test/invariants.sql
+      - run: pnpm typecheck
+      - run: pnpm test
