@@ -1,6 +1,6 @@
 # ADR 0006: Authentication, sessions and access control
 
-Status: Proposed (built for Phase 1; awaiting Ghassan's sign-off)
+Status: Accepted (Ghassan, 2026-12-11)
 Date: 2026-12-11
 
 ## Context
@@ -41,6 +41,7 @@ Postgres, TOTP for admins. This records the details implemented in `apps/api/src
   production, so production can't start until a real provider is chosen and integrated.
 
 ## Consequences
-- Choosing an email provider is now a blocker for any deployed environment.
+- Choosing an email provider is now a blocker for any deployed environment. Deferred by Ghassan
+  on 2026-12-11 for budget reasons (Postmark was recommended); development keeps the `log` adapter.
 - Admin recovery without recovery codes depends on a super admin being reachable.
 - Multi-instance deployment needs the rate-limit store moved off process memory.

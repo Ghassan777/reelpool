@@ -27,7 +27,7 @@ pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
 - PostgreSQL 16 via Prisma 7 (stay off Prisma 8 until stable). Complex ledger queries: raw SQL in `$transaction`.
 - Jobs: pg-boss (Postgres-backed, no Redis). Files: S3-compatible (Cloudflare R2), presigned uploads.
 - Validation: Zod schemas in a shared package. Auth: own session auth in the API (argon2id,
-  httpOnly cookies, DB sessions, TOTP for admins). Details: ADR 0006 (proposed).
+  httpOnly cookies, DB sessions, TOTP for admins). Details: ADR 0006.
 - Business logic lives in the API and `packages/core`, **never in Next.js server actions**.
   The web app only calls the API.
 
@@ -137,8 +137,8 @@ Next (Phase 1, see `docs/roadmap.md`):
 Not built yet in auth (ADR 0006): password reset, recovery codes, a real email provider
 (production refuses to start with the `log` adapter), breached-password check.
 
-Blocked: Meta + TikTok app review; payments structure (lawyer/accountant); email provider choice
-(Ghassan) before any deployed environment.
+Blocked: Meta + TikTok app review; payments structure (lawyer/accountant); email provider
+(deferred for budget, 2026-12-11) before any deployed environment.
 
 ## Open questions (configurable defaults, not final)
 

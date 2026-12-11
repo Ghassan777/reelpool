@@ -11,7 +11,7 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [x] Stack sign-off (ADR 0001) and GitHub repo
 - [x] USD only: currency fixed to USD in core and SQL (ADR 0005)
 - [x] NestJS API skeleton: Zod config, Prisma module, error format (shared in `packages/contracts`), `/health` + `/health/ready`, OpenAPI at `/docs`
-- [x] Auth: register, verify email, login, sessions, RBAC guards, admin TOTP (ADR 0006, proposed)
+- [x] Auth: register, verify email, login, sessions, RBAC guards, admin TOTP (ADR 0006)
 - [ ] Auth follow-ups: password reset, admin recovery codes, breached-password check
 - [ ] Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page
 - [x] Seed data: countries (LB active; AE, SA inactive), roles, permissions (`pnpm db:seed`)
@@ -19,7 +19,7 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [!] Meta app review — needs company privacy policy URL and a working OAuth demo
 - [!] TikTok app review — same
 - [!] Payments structure — needs Lebanese lawyer and accountant (ADR 0004)
-- [!] Email provider — needs a choice (e.g. Postmark, Resend, SES); production won't start without one
+- [!] Email provider — deferred until there is budget (Postmark recommended); production won't start without one, development prints emails to the API log
 
 ## Phase 2: Campaign core (weeks 3–5)
 - [ ] Business profile and team, campaign wizard with budget breakdown and preview
@@ -43,5 +43,7 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 Newest first. Dates are Asia/Beirut. Major decisions also get an ADR in `docs/adr`;
 still-open defaults are listed under "Open questions" in `CLAUDE.md`.
 
+- 2026-12-11: Email provider deferred for budget reasons; emails stay in the development log adapter, so no deployed environment until one is chosen.
+- 2026-12-11: Authentication design accepted (ADR 0006): argon2id, DB sessions in httpOnly cookies, permission-based access, TOTP required for staff.
 - 2026-12-11: USD only (ADR 0005): no LBP amounts, display or exchange rates; `currency` fixed to USD by a SQL check.
 - 2026-12-10: Stack approved (ADR 0001): pnpm + Turborepo, NestJS API, Next.js web, Postgres 16 + Prisma 7, pg-boss, R2.
