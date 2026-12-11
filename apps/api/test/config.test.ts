@@ -27,6 +27,7 @@ describe('loadConfig', () => {
       webAppUrl: 'http://localhost:3000',
       email: { provider: 'log', from: 'no-reply@example.com' },
       trustProxy: 0,
+      skipEmailVerification: false,
       rateLimit: true,
     });
   });
@@ -34,6 +35,11 @@ describe('loadConfig', () => {
   it('requires real secrets', () => {
     expect(() => loadConfig({ ...base, SESSION_SECRET: 'short' })).toThrow(/SESSION_SECRET/);
     expect(() => loadConfig({ ...base, TOKEN_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') })).toThrow(/TOKEN_ENCRYPTION_KEY/);
+  });
+
+  it('refuses skipping email verification in production', () => {
+    expect(loadConfig({ ...base, AUTH_SKIP_EMAIL_VERIFICATION: 'true' }).skipEmailVerification).toBe(true);
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', AUTH_SKIP_EMAIL_VERIFICATION: 'true' })).toThrow(/AUTH_SKIP_EMAIL_VERIFICATION/);
   });
 
   it('refuses the log email provider in production', () => {

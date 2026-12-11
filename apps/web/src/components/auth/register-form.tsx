@@ -1,6 +1,6 @@
 'use client';
 
-import { CountriesResponseSchema, RegisterRequestSchema } from '@reelpool/contracts';
+import { CountriesResponseSchema, RegisterRequestSchema, RegisterResponseSchema } from '@reelpool/contracts';
 import { MailCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { RadioGroup } from 'radix-ui';
@@ -8,7 +8,7 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { AuthHeading } from './auth-shell';
@@ -23,6 +23,7 @@ export function RegisterForm({ initialAccountType }: { initialAccountType: Accou
   const te = useTranslations('errors');
   const locale = useLocale();
   const errorMessage = useErrorMessage();
+  const router = useRouter();
 
   const [accountType, setAccountType] = useState<AccountType>(initialAccountType);
   const [email, setEmail] = useState('');
@@ -73,7 +74,13 @@ export function RegisterForm({ initialAccountType }: { initialAccountType: Accou
     setFieldErrors({});
     setBusy(true);
     try {
-      await api('/auth/register', { method: 'POST', body: parsed.data });
+      const res = await api('/auth/register', { method: 'POST', body: parsed.data, schema: RegisterResponseSchema });
+      if (res.status === 'verification_skipped') {
+        // Development without an email provider: the account is already verified, so sign in.
+        await api('/auth/login', { method: 'POST', body: { email: parsed.data.email, password: parsed.data.password } });
+        router.push('/account');
+        return;
+      }
       setSentTo(parsed.data.email);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'VALIDATION_FAILED' && e.fieldPaths().length > 0) {

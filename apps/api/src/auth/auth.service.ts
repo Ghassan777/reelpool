@@ -52,7 +52,8 @@ export class AuthService {
    * Same outcome whether or not the email exists, so sign-up can't be used to discover accounts.
    * An existing pending user gets a fresh link; an existing active user gets a heads-up email.
    */
-  async register(input: RegisterRequest, meta: RequestMeta): Promise<void> {
+  async register(input: RegisterRequest, meta: RequestMeta): Promise<'verification_sent' | 'verification_skipped'> {
+    const outcome = this.config.skipEmailVerification ? 'verification_skipped' : 'verification_sent';
     // Hash first so both branches cost the same time.
     const passwordHash = await hashPassword(input.password);
 
@@ -66,11 +67,12 @@ export class AuthService {
 
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing) {
-      await this.handleExistingSignup(existing);
-      return;
+      if (this.config.skipEmailVerification) await this.activateWithoutEmail(existing.id, meta);
+      else await this.handleExistingSignup(existing);
+      return outcome;
     }
 
-    let token: string;
+    let token: string | null;
     try {
       token = await this.prisma.$transaction(async (tx) => {
         const role = await tx.role.findUniqueOrThrow({ where: { key: input.accountType } });
@@ -81,20 +83,43 @@ export class AuthService {
             countryCode: input.countryCode,
             locale: input.locale,
             roles: { create: { roleId: role.id } },
+            ...(this.config.skipEmailVerification ? { status: 'ACTIVE' as const, emailVerifiedAt: new Date() } : {}),
           },
         });
         await this.audit.record(
-          { actorId: user.id, action: 'user.register', entityType: 'User', entityId: user.id, after: { accountType: input.accountType, countryCode: input.countryCode }, ip: meta.ip },
+          {
+            actorId: user.id,
+            action: 'user.register',
+            entityType: 'User',
+            entityId: user.id,
+            after: { accountType: input.accountType, countryCode: input.countryCode, ...(this.config.skipEmailVerification ? { emailVerification: 'skipped' } : {}) },
+            ip: meta.ip,
+          },
           tx,
         );
-        return this.issueEmailToken(user.id, tx);
+        return this.config.skipEmailVerification ? null : this.issueEmailToken(user.id, tx);
       });
     } catch (e) {
       // Lost a race with a concurrent sign-up for the same email: answer exactly as if it existed.
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return;
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return outcome;
       throw e;
     }
-    await this.sendVerificationEmail(input.email, token);
+    if (token) await this.sendVerificationEmail(input.email, token);
+    return outcome;
+  }
+
+  /** Development only (config refuses it in production): verify a pending account with no email. */
+  private async activateWithoutEmail(userId: string, meta: RequestMeta): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, status: 'PENDING_VERIFICATION' },
+        data: { status: 'ACTIVE', emailVerifiedAt: now },
+      });
+      if (count === 1) {
+        await this.audit.record({ actorId: userId, action: 'user.email.verify', entityType: 'User', entityId: userId, after: { emailVerification: 'skipped' }, ip: meta.ip }, tx);
+      }
+    });
   }
 
   private async handleExistingSignup(user: { id: string; email: string; status: string }): Promise<void> {
@@ -197,6 +222,9 @@ export class AuthService {
     }
     if (user.status === 'SUSPENDED' || user.status === 'DELETED') {
       throw new AppError('FORBIDDEN', 'This account is not active. Please contact support.');
+    }
+    if (user.status === 'PENDING_VERIFICATION' && this.config.skipEmailVerification) {
+      await this.activateWithoutEmail(user.id, meta);
     }
 
     if (currentToken) await this.sessions.revokeByToken(currentToken);

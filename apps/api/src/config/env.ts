@@ -34,9 +34,17 @@ const EnvSchema = z.object({
   /** `log` prints emails to the API log (development only). No real provider is integrated yet. */
   EMAIL_PROVIDER: z.enum(['log']).default('log'),
   EMAIL_FROM: z.email().default('no-reply@example.com'),
+  /**
+   * Development only: new accounts are verified at sign-up and pending ones at login, with no email.
+   * For while no email provider exists (decision 2026-12-11). Refused in production.
+   */
+  AUTH_SKIP_EMAIL_VERIFICATION: booleanString.default(false),
   /** Number of reverse proxies in front of the API, so req.ip is the real client IP. */
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 }).superRefine((e, ctx) => {
+  if (e.NODE_ENV === 'production' && e.AUTH_SKIP_EMAIL_VERIFICATION) {
+    ctx.addIssue({ code: 'custom', path: ['AUTH_SKIP_EMAIL_VERIFICATION'], message: 'must be false in production' });
+  }
   if (e.NODE_ENV === 'production' && e.EMAIL_PROVIDER === 'log') {
     ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'log is for development only; configure a real provider' });
   }
@@ -61,6 +69,8 @@ export interface AppConfig {
   webAppUrl: string;
   email: { provider: 'log'; from: string };
   trustProxy: number;
+  /** Development only (refused in production): accounts are verified without email. */
+  skipEmailVerification: boolean;
   /** Always true from the environment; only tests may turn it off. */
   rateLimit: boolean;
 }
@@ -98,6 +108,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     webAppUrl: e.WEB_APP_URL.replace(/\/+$/, ''),
     email: { provider: e.EMAIL_PROVIDER, from: e.EMAIL_FROM },
     trustProxy: e.TRUST_PROXY,
+    skipEmailVerification: e.AUTH_SKIP_EMAIL_VERIFICATION,
     rateLimit: true,
   };
 }

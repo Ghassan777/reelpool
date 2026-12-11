@@ -49,8 +49,7 @@ export class AuthController {
     @Body(new ZodValidationPipe(RegisterRequestSchema)) body: RegisterRequest,
     @Req() req: Request,
   ): Promise<RegisterResponse> {
-    await this.auth.register(body, requestMeta(req));
-    return { status: 'verification_sent' };
+    return { status: await this.auth.register(body, requestMeta(req)) };
   }
 
   @Post('verify-email')

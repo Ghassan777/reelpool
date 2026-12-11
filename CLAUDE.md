@@ -156,7 +156,8 @@ Next (Phase 2, see `docs/roadmap.md`): campaign wizard with budget breakdown, th
 approval and manual funding (first ledger postings), creator discovery.
 
 Not built yet in auth (ADR 0006): password reset, recovery codes, a real email provider
-(production refuses to start with the `log` adapter), breached-password check.
+(production refuses to start with the `log` adapter), breached-password check. Until there is
+one, `AUTH_SKIP_EMAIL_VERIFICATION=true` (dev only, refused in production) skips email verification.
 
 Blocked: Meta + TikTok app review; payments structure (lawyer/accountant); email provider
 (deferred for budget, 2026-12-11) before any deployed environment.

@@ -46,6 +46,7 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 Newest first. Dates are Asia/Beirut. Major decisions also get an ADR in `docs/adr`;
 still-open defaults are listed under "Open questions" in `CLAUDE.md`.
 
+- 2026-12-11: Email verification skipped in development while there is no email provider: `AUTH_SKIP_EMAIL_VERIFICATION=true` verifies accounts at sign-up (and pending ones at login). The API refuses it in production; turn it off once an email provider exists.
 - 2026-12-11: Web design is temporary: Ghassan doesn't like the current look. Screens stay token-based so a restyle is cheap; no visual polish until a new design arrives.
 - 2026-12-11: Campaign defaults accepted (ADR 0002): commission 20%, per-creator cap 30%, minimum 1,000 eligible views, business chooses refund or roll-over for unspent pool, commission on unspent refunded. Stored as admin-editable settings.
 - 2026-12-11: Demo campaign seed folded into Phase 2 (useful once campaign screens exist).

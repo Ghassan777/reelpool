@@ -307,6 +307,28 @@ describe.runIf(enabled)('auth (real database)', () => {
     });
   });
 
+  describe('email verification switched off (development)', () => {
+    it('verifies new accounts at sign-up and pending ones at login, without email', async () => {
+      const skipEmails = new RecordingEmailSender();
+      const skipApp = await buildApp({ ...config, skipEmailVerification: true }, skipEmails);
+      try {
+        const a = request.agent(skipApp.getHttpServer());
+        const res = await a.post('/v1/auth/register').set('origin', ORIGIN)
+          .send({ email: email('skipped'), password: PASSWORD, accountType: 'creator', countryCode: 'LB' }).expect(202);
+        expect(res.body).toEqual({ status: 'verification_skipped' });
+        expect(skipEmails.sent).toHaveLength(0);
+        expect((await prisma.user.findUniqueOrThrow({ where: { email: email('skipped') } })).status).toBe('ACTIVE');
+
+        // An account created while verification was on gets verified when it next logs in.
+        await post(agent(), 'register', { email: email('stuck'), password: PASSWORD, accountType: 'creator', countryCode: 'LB' }).expect(202);
+        const login = await a.post('/v1/auth/login').set('origin', ORIGIN).send({ email: email('stuck'), password: PASSWORD }).expect(200);
+        expect(MeResponseSchema.parse(login.body).user).toMatchObject({ status: 'ACTIVE', emailVerified: true });
+      } finally {
+        await skipApp.close();
+      }
+    });
+  });
+
   describe('rate limiting', () => {
     it('limits sign-up attempts per IP', async () => {
       const limited = await buildApp({ ...config, rateLimit: true }, new RecordingEmailSender());

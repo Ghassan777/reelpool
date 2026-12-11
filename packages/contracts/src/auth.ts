@@ -21,8 +21,11 @@ export const RegisterRequestSchema = z.object({
 });
 export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
 
-/** Same body whether or not the email was already registered (no account enumeration). */
-export const RegisterResponseSchema = z.object({ status: z.literal('verification_sent') });
+/**
+ * Same body whether or not the email was already registered (no account enumeration).
+ * `verification_skipped` only in development when email verification is switched off.
+ */
+export const RegisterResponseSchema = z.object({ status: z.enum(['verification_sent', 'verification_skipped']) });
 export type RegisterResponse = z.infer<typeof RegisterResponseSchema>;
 
 export const LoginRequestSchema = z.object({
