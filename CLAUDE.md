@@ -165,3 +165,20 @@ agencies, sales commissions, mobile app. Anything else is a phase-2 decision; as
 - Keep `packages/core` pure (no I/O) and fully tested; any money or ledger change needs tests,
   and ledger rules must hold in SQL as well as in code.
 - Timezone: Asia/Beirut.
+
+## Git: commit and push without being asked
+
+Ghassan does not want to ask for commits. When you finish a task (or a coherent step of a
+larger one):
+1. Run the fast checks for what you touched (`pnpm typecheck`, `pnpm test`, or the package's own).
+   Don't commit red; if something fails and you can't fix it, stop and say so.
+2. `git add` only the files you changed. **Never commit** `.env`, secrets, keys, tokens,
+   `node_modules`, build output or local DB dumps. Check `git status` before committing.
+3. Commit with a clear message: an imperative summary line (≤ 72 chars), then a short body
+   saying why.
+4. `git push` to the current branch (`git push -u origin HEAD` the first time).
+   Never force-push or rewrite pushed history.
+5. If the push is rejected because the remote moved, `git pull --rebase`, re-run checks, push again.
+
+Pushing is how the planning project (Claude on claude.ai) stays in sync with local work,
+so unpushed work is invisible there.
