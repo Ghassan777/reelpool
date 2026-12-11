@@ -34,3 +34,11 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 
 ## Phase 5: Pilot (weeks 10–12)
 - [ ] Security review (OWASP ASVS L2 checklist), Arabic pass, pilot with 3–5 businesses
+
+## Decision log
+
+Newest first. Dates are Asia/Beirut. Major decisions also get an ADR in `docs/adr`;
+still-open defaults are listed under "Open questions" in `CLAUDE.md`.
+
+- 2026-12-11: USD only (ADR 0005): no LBP amounts, display or exchange rates; `currency` fixed to USD by a SQL check.
+- 2026-12-10: Stack approved (ADR 0001): pnpm + Turborepo, NestJS API, Next.js web, Postgres 16 + Prisma 7, pg-boss, R2.
