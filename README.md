@@ -47,7 +47,7 @@ docs/roadmap.md  phase plan with done / pending / blocked
 
 ## Rules that are not negotiable
 
-- Money is `bigint` minor units with a currency. Percentages are basis points. No floats.
+- Money is `bigint` minor units (cents), USD only. Percentages are basis points. No floats.
 - Clients never send view counts, balances, commission or reward amounts. The server computes them.
 - Every ledger transaction balances to zero and has an idempotency key; posted entries are never edited.
 - A metric is shown as "Verified" only if both boundary snapshots came from a platform API.

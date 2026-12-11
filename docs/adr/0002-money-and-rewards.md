@@ -4,7 +4,8 @@ Status: Accepted (algorithm parameters configurable per campaign)
 Date: 2026-12-10
 
 ## Decision
-- Amounts are `bigint` minor units with an ISO currency; percentages are integer basis points.
+- Amounts are `bigint` minor units with a currency code (USD only, see ADR 0005); percentages are
+  integer basis points.
 - Commission = floor(budget × bps / 10000); the fractional cent goes to the creator pool.
 - Rewards (`pro-rata-capped-v1`): entries below `minEligibleViews` get nothing; water-filling caps
   any entry at `maxShareBps` of the pool and re-splits the rest; remaining units use
