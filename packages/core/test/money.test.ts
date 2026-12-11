@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatMinor, splitBudget } from '../src/money.js';
+import {
+  assertSupportedCurrency,
+  formatMinor,
+  isSupportedCurrency,
+  PLATFORM_CURRENCY,
+  splitBudget,
+} from '../src/money.js';
 
 describe('splitBudget', () => {
   it('matches the spec example: $1,000 at 20% gives $200 fee and $800 pool', () => {
@@ -27,5 +33,21 @@ describe('formatMinor', () => {
     expect(formatMinor(80_000n, 'USD')).toBe('800.00 USD');
     expect(formatMinor(5n, 'USD')).toBe('0.05 USD');
     expect(formatMinor(-1234n, 'USD')).toBe('-12.34 USD');
+  });
+});
+
+describe('currency', () => {
+  it('is USD only', () => {
+    expect(PLATFORM_CURRENCY).toBe('USD');
+    expect(isSupportedCurrency('USD')).toBe(true);
+    expect(isSupportedCurrency('LBP')).toBe(false);
+    expect(isSupportedCurrency('usd')).toBe(false);
+  });
+  it('rejects unsupported currencies', () => {
+    expect(() => assertSupportedCurrency('LBP')).toThrow(RangeError);
+    expect(() => formatMinor(100n, 'EUR' as never)).toThrow(RangeError);
+  });
+  it('formats in USD by default', () => {
+    expect(formatMinor(80_000n)).toBe('800.00 USD');
   });
 });

@@ -20,3 +20,11 @@ INSERT INTO "LedgerTransaction"(id,"idempotencyKey",kind) VALUES ('00000000-0000
 UPDATE "LedgerEntry" SET "amountMinor" = 1 WHERE id = '00000000-0000-7000-8000-0000000000e1';
 \echo '5. deleting a posted transaction (expect ERROR)'
 DELETE FROM "LedgerTransaction" WHERE id = '00000000-0000-7000-8000-0000000000a1';
+\echo '6. non-USD ledger entry (expect ERROR: USD only)'
+BEGIN;
+INSERT INTO "LedgerTransaction"(id,"idempotencyKey",kind) VALUES ('00000000-0000-7000-8000-0000000000a6','t-lbp','campaign_funded');
+INSERT INTO "LedgerEntry"(id,"transactionId","accountId","amountMinor",currency) VALUES
+ ('00000000-0000-7000-8000-0000000000e6','00000000-0000-7000-8000-0000000000a6','00000000-0000-7000-8000-000000000001',100,'LBP');
+ROLLBACK;
+\echo '7. non-USD ledger account (expect ERROR: USD only)'
+INSERT INTO "LedgerAccount"(id,type,currency) VALUES ('00000000-0000-7000-8000-000000000007','CASH_CLEARING','LBP');

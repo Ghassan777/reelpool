@@ -1,6 +1,8 @@
 // Reelpool (placeholder brand) — core schema, Phase 1.
 // Conventions:
 //   * Money: BigInt minor units + ISO currency on the same row. Never Float/Decimal for amounts.
+//   * Currency: USD only. Every currency column defaults to USD and a SQL CHECK rejects anything
+//     else (migration 20261211040000_usd_only). Adding a currency = widen those checks. ADR 0005.
 //   * Percentages: Int basis points (10000 = 100%).
 //   * IDs: UUIDv7 (time-ordered).
 //   * Invariants Prisma cannot express (ledger entries sum to zero, one FINAL reward run per
@@ -20,7 +22,7 @@ datasource db {
 model Country {
   code          String   @id @db.Char(2) // ISO 3166-1 alpha-2
   name          String
-  currency      String   @db.Char(3)
+  currency      String   @default("USD") @db.Char(3)
   defaultLocale String   @default("en")
   timezone      String
   isActive      Boolean  @default(false)
@@ -251,7 +253,7 @@ model Campaign {
   requirements Json // hashtags, mentions, disclosure text, do/don't lists
   platforms    SocialPlatform[]
   status       CampaignStatus   @default(DRAFT)
-  currency     String           @db.Char(3)
+  currency     String           @default("USD") @db.Char(3)
 
   // Financial terms are snapshotted when funded; later config changes never alter them.
   budgetMinor         BigInt
@@ -462,7 +464,7 @@ enum LedgerAccountType {
 model LedgerAccount {
   id        String            @id @default(uuid(7)) @db.Uuid
   type      LedgerAccountType
-  currency  String            @db.Char(3)
+  currency  String            @default("USD") @db.Char(3)
   ownerType String? // campaign | creator | business | provider
   ownerId   String?
   createdAt DateTime          @default(now())
@@ -491,7 +493,7 @@ model LedgerEntry {
   transactionId String @db.Uuid
   accountId     String @db.Uuid
   amountMinor   BigInt // signed: debit positive, credit negative
-  currency      String @db.Char(3)
+  currency      String @default("USD") @db.Char(3)
 
   transaction LedgerTransaction @relation(fields: [transactionId], references: [id])
   account     LedgerAccount     @relation(fields: [accountId], references: [id])
@@ -517,7 +519,7 @@ model Payment {
   provider      String // manual | areeba_sandbox | ...
   providerRef   String
   amountMinor   BigInt
-  currency      String        @db.Char(3)
+  currency      String        @default("USD") @db.Char(3)
   status        PaymentStatus @default(PENDING)
   proofKey      String? // bank transfer receipt for manual payments
   confirmedById String?       @db.Uuid
@@ -557,7 +559,7 @@ model Payout {
   method         String // bank_transfer | whish | omt
   destinationEnc String // encrypted payout details snapshot
   amountMinor    BigInt
-  currency       String       @db.Char(3)
+  currency       String       @default("USD") @db.Char(3)
   status         PayoutStatus @default(REQUESTED)
   idempotencyKey String       @unique
   providerRef    String?

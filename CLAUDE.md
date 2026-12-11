@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Context for Claude Code working in this repo. Keep it short; detail lives in `docs/`.
-Last updated 2026-12-11.
+Last updated 2026-12-11 (USD only).
 
 ## What we are building
 
@@ -10,7 +10,7 @@ budget, the platform keeps a configurable commission, and the rest (the creator 
 among creators in proportion to **verified eligible views** on videos they post on their own
 accounts and submit by URL.
 
-- Launch market: Lebanon (USD campaigns, LBP display only). Later: UAE and KSA.
+- Launch market: Lebanon. **USD only** everywhere (no LBP, ADR 0005). Later: UAE and KSA.
 - Platforms first: Instagram Reels and TikTok. Web first (EN + AR with RTL); Expo mobile later.
 - One codebase, one brand. **"Reelpool" is a placeholder name**: it lives in `BRAND_NAME` (.env)
   and later one i18n key. Never hard-code the brand in UI copy; rename via find/replace on `reelpool`.
@@ -58,8 +58,10 @@ CI (`.github/workflows/ci.yml`) runs validate, migrate deploy, the SQL invariant
 
 ## Money and rewards (non-negotiable)
 
-See `docs/adr/0002-money-and-rewards.md` and `docs/adr/0003-ledger-invariants-in-sql.md`.
-- Money is `bigint` minor units + ISO currency. Percentages are integer basis points. **No floats, ever.**
+See `docs/adr/0002-money-and-rewards.md`, `docs/adr/0003-ledger-invariants-in-sql.md` and
+`docs/adr/0005-usd-only.md`.
+- Money is `bigint` minor units (cents) + currency code, which is always `USD` (default + SQL CHECK;
+  `SUPPORTED_CURRENCIES` in `packages/core`). Percentages are integer basis points. **No floats, ever.**
 - Commission = floor(budget × bps / 10000); the fractional unit goes to the creator pool.
 - Reward algorithm `pro-rata-capped-v1` in `packages/core/src/rewards.ts` is the **only** place
   reward maths lives: min-views filter, water-filling cap at `maxShareBps`, largest-remainder
