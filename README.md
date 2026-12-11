@@ -11,9 +11,10 @@ proportion to verified eligible views. Launching in Lebanon.
 
 | Area | State |
 | --- | --- |
-| `packages/core`: money, reward engine, eligible views, campaign state machine | Implemented, 23 tests passing |
-| `packages/db`: PostgreSQL schema, first migration, ledger invariants in SQL | Implemented, migration applied and invariants tested locally |
-| `apps/api` (NestJS) | Not started: Phase 1 next step |
+| `packages/core`: money, reward engine, eligible views, campaign state machine | Implemented, tests passing |
+| `packages/db`: PostgreSQL schema, migrations, ledger invariants in SQL | Implemented, migrations applied and invariants tested |
+| `packages/contracts`: shared Zod schemas (error format, health) | Implemented, tests passing |
+| `apps/api` (NestJS): config, Prisma, error format, health checks, OpenAPI | Skeleton implemented, tests passing. No auth or business endpoints yet |
 | `apps/web` (Next.js) | Not started: Phase 1 next step |
 | Payments | Manual provider only; live processing disabled (`PAYMENTS_LIVE_ENABLED=false`) |
 
@@ -21,7 +22,7 @@ Nothing in this repo is mocked. Anything not listed above as implemented does no
 
 ## Requirements
 
-Node 22+, pnpm 10+, Docker (for local Postgres).
+Node 22+, pnpm 10+ (or `corepack pnpm`), Docker (for local Postgres).
 
 ## Getting started
 
@@ -33,12 +34,15 @@ pnpm db:migrate            # applies prisma/migrations, including SQL invariants
 psql "postgresql://reelpool:reelpool@localhost:5432/reelpool" -f packages/db/test/invariants.sql
 pnpm test                  # unit tests
 pnpm typecheck
+pnpm dev:api               # API on http://localhost:4000, docs at /docs
 ```
 
 ## Layout
 
 ```
-apps/            web (Next.js) and api (NestJS) — next
+apps/api         NestJS API (skeleton)
+apps/web         Next.js web app (not started)
+packages/contracts  Zod schemas shared by API and web
 packages/core    pure domain logic, no I/O; the only place reward maths lives
 packages/db      Prisma schema + migrations; ledger rules enforced in SQL too
 docs/adr         architecture decision records

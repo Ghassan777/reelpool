@@ -10,7 +10,7 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [x] Database schema + first migration; ledger zero-sum, append-only and one-final-run rules in SQL
 - [x] Stack sign-off (ADR 0001) and GitHub repo
 - [x] USD only: currency fixed to USD in core and SQL (ADR 0005)
-- [ ] NestJS API skeleton: config, Prisma module, error format, health check, OpenAPI
+- [x] NestJS API skeleton: Zod config, Prisma module, error format (shared in `packages/contracts`), `/health` + `/health/ready`, OpenAPI at `/docs`
 - [ ] Auth: register, verify email, login, sessions, RBAC guards, admin TOTP
 - [ ] Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page
 - [ ] Seed data (countries, roles, permissions, demo campaign)

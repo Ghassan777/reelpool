@@ -4,7 +4,12 @@
   "private": true,
   "description": "PostgreSQL schema and migrations (Prisma). Ledger invariants are also enforced in SQL.",
   "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": { ".": { "types": "./dist/src/index.d.ts", "default": "./dist/src/index.js" } },
   "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "validate": "prisma validate",
     "format": "prisma format",
     "generate": "prisma generate",
@@ -12,9 +17,11 @@
     "migrate:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "dotenv": "^18.0.10",
     "prisma": "^7.10.1",
     "typescript": "^5.9.0"

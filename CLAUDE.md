@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Context for Claude Code working in this repo. Keep it short; detail lives in `docs/`.
-Last updated 2026-12-11 (USD only).
+Last updated 2026-12-11 (API skeleton).
 
 ## What we are building
 
@@ -23,7 +23,7 @@ accounts and submit by URL.
 
 pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
 - `apps/web`: Next.js 16 App Router, Tailwind 4, Radix, next-intl. **Not started.**
-- `apps/api`: NestJS 12 modular monolith (API + worker from one codebase). **Not started.**
+- `apps/api`: NestJS 12 modular monolith (API + worker from one codebase). Skeleton built; no worker yet.
 - PostgreSQL 16 via Prisma 7 (stay off Prisma 8 until stable). Complex ledger queries: raw SQL in `$transaction`.
 - Jobs: pg-boss (Postgres-backed, no Redis). Files: S3-compatible (Cloudflare R2), presigned uploads.
 - Validation: Zod schemas in a shared package. Auth: own session auth in the API (argon2id,
@@ -34,6 +34,8 @@ pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
 ## Layout
 
 ```
+apps/api           NestJS API: Zod config, Prisma module, error format, health, OpenAPI at /docs
+packages/contracts Zod schemas shared by API and web (error format, response shapes)
 packages/core   pure domain logic, no I/O: money, rewards, eligible views, campaign state machine
 packages/db     Prisma schema + migrations; ledger invariants also enforced in SQL
 docs/adr        architecture decisions (read before changing money, ledger, payments, stack)
@@ -52,7 +54,19 @@ pnpm test             # vitest, all packages
 pnpm typecheck
 pnpm db:validate      # prisma validate
 pnpm --filter @reelpool/core test   # one package
+pnpm dev:api          # API on :4000 with watch; docs at http://localhost:4000/docs
+RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on in CI)
 ```
+
+## API conventions
+
+- Every non-2xx response is `{ error: { code, message, details?, requestId } }` (`ErrorResponseSchema`
+  in `packages/contracts`). Throw `AppError(code, message, details?)`; anything else becomes a
+  500 `INTERNAL` with details hidden and the stack logged with the request id.
+- Validate input with `ZodValidationPipe(schema)` using schemas from `packages/contracts`.
+- Routes live under `/v1`; `/health` (liveness) and `/health/ready` (DB check) are unprefixed.
+- Config is parsed once by `loadConfig` and injected with `@Inject(APP_CONFIG)`; never read
+  `process.env` elsewhere. Add new env vars to the schema and `.env.example`.
 
 CI (`.github/workflows/ci.yml`) runs validate, migrate deploy, the SQL invariants, typecheck and tests.
 
@@ -104,13 +118,13 @@ See `docs/adr/0002-money-and-rewards.md`, `docs/adr/0003-ledger-invariants-in-sq
 ## Status and next steps
 
 Done: monorepo + CI, `packages/core` (money, rewards, eligible views, state machine; tests
-passing), `packages/db` schema + first migration with SQL invariants.
+passing), `packages/db` schema + migrations with SQL invariants, `packages/contracts`,
+`apps/api` skeleton (config, Prisma, error format, health, OpenAPI; tests passing).
 
 Next (Phase 1, see `docs/roadmap.md`):
-1. NestJS API skeleton: config, Prisma module, error format, health check, OpenAPI.
-2. Auth: register, verify email, login, sessions, RBAC guards, admin TOTP.
-3. Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page.
-4. Seed data (countries, roles, permissions, demo campaign).
+1. Auth: register, verify email, login, sessions, RBAC guards, admin TOTP.
+2. Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page.
+3. Seed data (countries, roles, permissions, demo campaign).
 
 Blocked: Meta + TikTok app review; payments structure (lawyer/accountant).
 

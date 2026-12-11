@@ -9,8 +9,10 @@
 //     campaign, insert-only audit log) live in hand-written SQL migrations. See docs/adr/0003.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/client"
+  provider            = "prisma-client"
+  output              = "../generated/client"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
