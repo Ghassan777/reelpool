@@ -16,14 +16,16 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [x] Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page
 - [x] Web auth screens: sign up, verify email, log in (with admin TOTP enrolment and code entry), account
 - [x] Seed data: countries (LB active; AE, SA inactive), roles, permissions (`pnpm db:seed`)
-- [ ] Seed data: demo campaign
+- [x] Seed data: campaign default settings (commission, cap, minimum views, unspent policy)
 - [!] Meta app review — needs company privacy policy URL and a working OAuth demo
 - [!] TikTok app review — same
 - [!] Payments structure — needs Lebanese lawyer and accountant (ADR 0004)
 - [!] Email provider — deferred until there is budget (Postmark recommended); production won't start without one, development prints emails to the API log
 
 ## Phase 2: Campaign core (weeks 3–5)
-- [ ] Business profile and team, campaign wizard with budget breakdown and preview
+- [ ] Business profile and team
+- [ ] Campaign wizard with budget breakdown and preview
+- [ ] Demo campaign seed data
 - [ ] Admin campaign approval; manual funding confirmation posts ledger entries
 - [ ] Creator discovery, filters, join
 
@@ -44,6 +46,9 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 Newest first. Dates are Asia/Beirut. Major decisions also get an ADR in `docs/adr`;
 still-open defaults are listed under "Open questions" in `CLAUDE.md`.
 
+- 2026-12-11: Web design is temporary: Ghassan doesn't like the current look. Screens stay token-based so a restyle is cheap; no visual polish until a new design arrives.
+- 2026-12-11: Campaign defaults accepted (ADR 0002): commission 20%, per-creator cap 30%, minimum 1,000 eligible views, business chooses refund or roll-over for unspent pool, commission on unspent refunded. Stored as admin-editable settings.
+- 2026-12-11: Demo campaign seed folded into Phase 2 (useful once campaign screens exist).
 - 2026-12-11: Email provider deferred for budget reasons; emails stay in the development log adapter, so no deployed environment until one is chosen.
 - 2026-12-11: Authentication design accepted (ADR 0006): argon2id, DB sessions in httpOnly cookies, permission-based access, TOTP required for staff.
 - 2026-12-11: USD only (ADR 0005): no LBP amounts, display or exchange rates; `currency` fixed to USD by a SQL check.

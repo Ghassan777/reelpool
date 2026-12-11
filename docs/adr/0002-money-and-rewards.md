@@ -15,5 +15,11 @@ Date: 2026-12-10
 - Every calculation stores the algorithm version and a SHA-256 of its canonical input so it can be
   replayed and compared.
 
-## Open business choices (configurable, not final)
-Default cap 30%, default minimum 1,000 eligible views, commission on the unspent pool refunded.
+## Defaults (accepted by Ghassan 2026-12-11; stored as Setting rows, admins can change them)
+- Commission 20% (`campaign.defaultCommissionBps` = 2000).
+- Per-creator cap 30% of the pool (`campaign.defaultMaxShareBps` = 3000).
+- Minimum 1,000 eligible views to earn (`campaign.defaultMinEligibleViews`).
+- Unspent pool: the business chooses refund or roll-over (`campaign.unspentPoolPolicy` =
+  `business_choice`); the commission on the unspent part is refunded too
+  (`campaign.refundCommissionOnUnspent` = true).
+A campaign snapshots these values; changing a setting never alters an existing campaign.

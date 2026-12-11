@@ -14,6 +14,20 @@ const COUNTRIES = [
   { code: 'SA', name: 'Saudi Arabia', timezone: 'Asia/Riyadh', defaultLocale: 'ar', isActive: false },
 ] as const;
 
+/**
+ * Global business-rule defaults (Setting rows, countryCode null). Inserted once and never
+ * overwritten: after that, admins own the values. Campaigns snapshot them when created/funded.
+ * Accepted by Ghassan 2026-12-11 (ADR 0002).
+ */
+export const DEFAULT_SETTINGS = {
+  'campaign.defaultCommissionBps': 2000,
+  'campaign.defaultMaxShareBps': 3000,
+  'campaign.defaultMinEligibleViews': 1000,
+  /** refund | rollover | business_choice */
+  'campaign.unspentPoolPolicy': 'business_choice',
+  'campaign.refundCommissionOnUnspent': true,
+} as const;
+
 export async function seedReferenceData(databaseUrl: string): Promise<void> {
   const prisma = createPrismaClient(databaseUrl);
   try {
@@ -24,6 +38,12 @@ export async function seedReferenceData(databaseUrl: string): Promise<void> {
           create: { ...c, currency: 'USD' },
           update: { name: c.name, timezone: c.timezone },
         });
+      }
+
+      for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+        // Prisma can't upsert on a unique key containing NULL, so check first.
+        const existing = await tx.setting.findFirst({ where: { key, countryCode: null } });
+        if (!existing) await tx.setting.create({ data: { key, value } });
       }
 
       for (const key of PERMISSIONS) {
@@ -52,5 +72,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const url = process.env['DATABASE_URL'];
   if (!url) throw new Error('DATABASE_URL is not set');
   await seedReferenceData(url);
-  console.log(`Seeded ${COUNTRIES.length} countries, ${PERMISSIONS.length} permissions, ${ROLE_KEYS.length} roles.`);
+  console.log(`Seeded ${COUNTRIES.length} countries, ${PERMISSIONS.length} permissions, ${ROLE_KEYS.length} roles, ${Object.keys(DEFAULT_SETTINGS).length} settings.`);
 }

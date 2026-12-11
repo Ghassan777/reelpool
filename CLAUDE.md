@@ -89,6 +89,9 @@ RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on i
   session (cookie is on the API host), so signed-in screens are client components.
 - Show money with `<Usd minor={cents} />` (same "$1,500" in both languages). The web app never
   computes money or rewards; it displays what the API returns.
+- **The current visual design is temporary** (Ghassan doesn't like it). Build screens
+  functionally with tokens + `components/ui` only; no visual polish. A restyle should touch
+  `globals.css` and `components/ui`, not pages.
 - Arabic copy is a first draft by Claude: needs a native review before launch (Phase 5).
 
 CI (`.github/workflows/ci.yml`) runs validate, migrate deploy, the SQL invariants, typecheck and tests.
@@ -146,9 +149,8 @@ catalogue; tests passing), `packages/db` schema + migrations with SQL invariants
 RBAC guard, admin TOTP; tested against a real database), `apps/web` landing page and auth
 screens in EN/AR (sign up, verify email, log in with TOTP, account).
 
-Next (Phase 1, see `docs/roadmap.md`):
-1. Demo campaign seed data.
-Then Phase 2: business profile, campaign wizard, admin approval.
+Next (Phase 2, see `docs/roadmap.md`): business profile and team, then the campaign wizard,
+admin approval, creator discovery.
 
 Not built yet in auth (ADR 0006): password reset, recovery codes, a real email provider
 (production refuses to start with the `log` adapter), breached-password check.
@@ -158,9 +160,8 @@ Blocked: Meta + TikTok app review; payments structure (lawyer/accountant); email
 
 ## Open questions (configurable defaults, not final)
 
-- Per-creator cap: default 30% (`maxShareBps` 3000). Ghassan hasn't confirmed it; 25–30% was proposed.
-- Minimum eligible views: default 1,000.
-- Commission on unspent pool refunded (proposed). Unspent pool refunded or rolled over, business chooses.
+- Campaign defaults are decided (ADR 0002, 2026-12-11): commission 20%, cap 30%, min 1,000 views,
+  business chooses refund or roll-over, commission on unspent refunded. Stored in `Setting`.
 - Creators 18+ for MVP (legal to confirm). Content reuse by businesses: per-campaign toggle, off by default.
 - Creator deletes a video mid-campaign: eligible views freeze at last snapshot, submission flagged.
 
