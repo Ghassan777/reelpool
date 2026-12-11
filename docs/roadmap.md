@@ -8,7 +8,7 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [x] Eligible-views rule from timestamped snapshots, verification levels
 - [x] Campaign state machine
 - [x] Database schema + first migration; ledger zero-sum, append-only and one-final-run rules in SQL
-- [ ] Decide stack sign-off (ADR 0001) and create GitHub repo
+- [x] Stack sign-off (ADR 0001) and GitHub repo
 - [ ] NestJS API skeleton: config, Prisma module, error format, health check, OpenAPI
 - [ ] Auth: register, verify email, login, sessions, RBAC guards, admin TOTP
 - [ ] Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page
