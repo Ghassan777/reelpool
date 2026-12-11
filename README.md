@@ -16,7 +16,7 @@ proportion to verified eligible views. Launching in Lebanon.
 | `packages/contracts`: shared Zod schemas (error format, health) | Implemented, tests passing |
 | `apps/api` (NestJS): config, Prisma, error format, health checks, OpenAPI | Implemented, tests passing |
 | Auth: sign-up, email verification, login, sessions, roles/permissions, admin TOTP | Implemented and tested against Postgres. Emails are printed to the log; no email provider yet. No password reset yet |
-| `apps/web` (Next.js): tokens, UI primitives, EN/AR with RTL, landing page | Implemented. Sign-up and login screens next |
+| `apps/web` (Next.js): EN/AR with RTL, landing page, sign up, verify email, log in (with admin TOTP), account | Implemented |
 | Payments | Manual provider only; live processing disabled (`PAYMENTS_LIVE_ENABLED=false`) |
 
 Nothing in this repo is mocked. Anything not listed above as implemented does not exist yet.

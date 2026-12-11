@@ -5,7 +5,8 @@ import { Link } from '@/i18n/navigation';
 import { LanguageSwitcher } from './language-switcher';
 import { Logo } from './logo';
 
-export async function SiteHeader({ showSections = false }: { showSections?: boolean }) {
+/** The header can't see the session (the cookie belongs to the API host), so signed-in pages hide the auth links. */
+export async function SiteHeader({ showSections = false, showAuthLinks = true }: { showSections?: boolean; showAuthLinks?: boolean }) {
   const t = await getTranslations();
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-canvas/85 backdrop-blur">
@@ -22,12 +23,16 @@ export async function SiteHeader({ showSections = false }: { showSections?: bool
         ) : null}
         <div className="ms-auto flex items-center gap-1 sm:gap-2">
           <LanguageSwitcher className="hidden sm:inline-flex" />
-          <Button asChild variant="ghost">
-            <Link href="/login">{t('common.logIn')}</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/register">{t('common.getStarted')}</Link>
-          </Button>
+          {showAuthLinks ? (
+            <>
+              <Button asChild variant="ghost">
+                <Link href="/login">{t('common.logIn')}</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/register">{t('common.getStarted')}</Link>
+              </Button>
+            </>
+          ) : null}
         </div>
       </Container>
     </header>

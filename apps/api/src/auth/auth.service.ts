@@ -28,8 +28,10 @@ export const MAX_MFA_FAILURES = 5;
 const INVALID_CREDENTIALS = 'Email or password is incorrect.';
 const INVALID_LINK = 'This link is invalid or has expired.';
 
-function invalidCode(message = 'That code is incorrect.'): AppError {
-  return new AppError('VALIDATION_FAILED', message, { issues: [{ path: 'code', code: 'invalid_code', message }] });
+/** Issue codes the web app translates: invalid_code (wrong) and code_used (replayed). */
+function invalidCode(issue: 'invalid_code' | 'code_used' = 'invalid_code'): AppError {
+  const message = issue === 'code_used' ? 'That code was already used. Wait for the next one.' : 'That code is incorrect.';
+  return new AppError('VALIDATION_FAILED', message, { issues: [{ path: 'code', code: issue, message }] });
 }
 
 @Injectable()
@@ -279,7 +281,7 @@ export class AuthService {
         where: { id: user.id, OR: [{ mfaLastUsedStep: null }, { mfaLastUsedStep: { lt: step } }] },
         data: { mfaLastUsedStep: step },
       });
-      if (accepted.count !== 1) throw invalidCode('That code was already used. Wait for the next one.');
+      if (accepted.count !== 1) throw invalidCode('code_used');
       await tx.session.update({ where: { id: auth.sessionId }, data: { mfaPassed: true, mfaFailedAttempts: 0 } });
       await this.audit.record({ actorId: user.id, action: 'auth.mfa.verify', entityType: 'User', entityId: user.id, ip: meta.ip }, tx);
     });

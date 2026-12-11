@@ -175,6 +175,14 @@ describe.runIf(enabled)('auth (real database)', () => {
     });
   });
 
+  describe('countries', () => {
+    it('lists only countries open for sign-up, without a session', async () => {
+      const res = await agent().get('/v1/countries').expect(200);
+      expect(res.body.countries).toEqual(expect.arrayContaining([{ code: 'LB', name: 'Lebanon' }]));
+      expect(res.body.countries.map((c: { code: string }) => c.code)).not.toContain('AE');
+    });
+  });
+
   describe('login, sessions and access', () => {
     it('rejects wrong passwords and unknown emails with the same answer', async () => {
       const a = agent();
@@ -305,7 +313,7 @@ describe.runIf(enabled)('auth (real database)', () => {
 
       // The code used at enrolment (same 30s step) is already spent.
       const replay = await post(a, 'mfa/verify', { code: totpCodeAt(secret, Date.now()) }).expect(400);
-      expect(ErrorResponseSchema.parse(replay.body).error.message).toMatch(/already used/);
+      expect(ErrorResponseSchema.parse(replay.body).error.details).toMatchObject({ issues: [{ path: 'code', code: 'code_used' }] });
 
       // The next step's code is accepted (clock-drift window), once.
       const next = totpCodeAt(secret, Date.now() + 30_000);

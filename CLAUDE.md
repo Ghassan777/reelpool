@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Context for Claude Code working in this repo. Keep it short; detail lives in `docs/`.
-Last updated 2026-12-11 (web skeleton).
+Last updated 2026-12-11 (web auth screens).
 
 ## What we are building
 
@@ -22,7 +22,7 @@ accounts and submit by URL.
 ## Stack (ADR 0001, approved by Ghassan 2026-12-10)
 
 pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
-- `apps/web`: Next.js 16 App Router, Tailwind 4, Radix, next-intl. Skeleton + landing page built.
+- `apps/web`: Next.js 16 App Router, Tailwind 4, Radix, next-intl. Landing page and auth screens built.
 - `apps/api`: NestJS 12 modular monolith (API + worker from one codebase). Skeleton + auth built; no worker yet.
 - PostgreSQL 16 via Prisma 7 (stay off Prisma 8 until stable). Complex ledger queries: raw SQL in `$transaction`.
 - Jobs: pg-boss (Postgres-backed, no Redis). Files: S3-compatible (Cloudflare R2), presigned uploads.
@@ -84,6 +84,9 @@ RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on i
   enforces it). The brand appears only in `common.brand`; pass it as `{brand}`.
 - Layout uses logical utilities (`ms-`, `pe-`, `start-`, `text-start`) so Arabic mirrors; flip
   directional icons with `rtl:-scale-x-100`. Use semantic colour tokens, never raw colours.
+- Call the API only through `api()` in `src/lib/api.ts` (cookie included, errors become `ApiError`);
+  translate by `error.code`, never show the API's English message. The web server can't see the
+  session (cookie is on the API host), so signed-in screens are client components.
 - Show money with `<Usd minor={cents} />` (same "$1,500" in both languages). The web app never
   computes money or rewards; it displays what the API returns.
 - Arabic copy is a first draft by Claude: needs a native review before launch (Phase 5).
@@ -140,11 +143,12 @@ See `docs/adr/0002-money-and-rewards.md`, `docs/adr/0003-ledger-invariants-in-sq
 Done: monorepo + CI, `packages/core` (money, rewards, eligible views, state machine, access
 catalogue; tests passing), `packages/db` schema + migrations with SQL invariants + reference seed,
 `packages/contracts`, `apps/api` skeleton and auth (register, verify email, login, sessions,
-RBAC guard, admin TOTP; tested against a real database).
+RBAC guard, admin TOTP; tested against a real database), `apps/web` landing page and auth
+screens in EN/AR (sign up, verify email, log in with TOTP, account).
 
 Next (Phase 1, see `docs/roadmap.md`):
-1. Web auth screens: sign up, verify email, log in, account.
-2. Demo campaign seed data.
+1. Demo campaign seed data.
+Then Phase 2: business profile, campaign wizard, admin approval.
 
 Not built yet in auth (ADR 0006): password reset, recovery codes, a real email provider
 (production refuses to start with the `log` adapter), breached-password check.
