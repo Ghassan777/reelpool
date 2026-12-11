@@ -65,7 +65,9 @@ model User {
   phone           String?
   phoneVerifiedAt DateTime?
   passwordHash    String // argon2id
-  mfaSecretEnc    String? // TOTP secret, encrypted at rest
+  mfaSecretEnc    String? // TOTP secret, AES-256-GCM encrypted with TOKEN_ENCRYPTION_KEY
+  mfaEnabledAt    DateTime? // null while enrolment is pending (secret issued, first code not yet confirmed)
+  mfaLastUsedStep Int? // last accepted TOTP time step: a code is never accepted twice
   status          UserStatus @default(PENDING_VERIFICATION)
   countryCode     String     @db.Char(2)
   locale          String     @default("en")
@@ -78,18 +80,41 @@ model User {
   creatorProfile  CreatorProfile?
   businessMembers BusinessMember[]
   notifications   Notification[]
+  tokens          UserToken[]
+}
+
+enum UserTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+/// Single-use tokens sent by email. Only a hash is stored; the raw token lives in the link.
+model UserToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  purpose   UserTokenPurpose
+  tokenHash String           @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
 }
 
 model Session {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  userId    String    @db.Uuid
-  tokenHash String    @unique // only a hash of the cookie token is stored
-  ip        String?
-  userAgent String?
-  mfaPassed Boolean   @default(false)
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  id                String    @id @default(uuid(7)) @db.Uuid
+  userId            String    @db.Uuid
+  tokenHash         String    @unique // only a hash of the cookie token is stored
+  ip                String?
+  userAgent         String?
+  mfaPassed         Boolean   @default(false)
+  mfaFailedAttempts Int       @default(0) // session is revoked after too many wrong TOTP codes
+  expiresAt         DateTime // absolute expiry
+  lastSeenAt        DateTime  @default(now()) // for the idle timeout; refreshed at most every few minutes
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -98,7 +123,7 @@ model Session {
 
 model Role {
   id          String           @id @default(uuid(7)) @db.Uuid
-  key         String           @unique // creator, business_member, admin, super_admin, ...
+  key         String           @unique // synced from packages/core/src/access.ts: creator, business, admin, super_admin
   name        String
   permissions RolePermission[]
   users       UserRole[]

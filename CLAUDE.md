@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Context for Claude Code working in this repo. Keep it short; detail lives in `docs/`.
-Last updated 2026-12-11 (API skeleton).
+Last updated 2026-12-11 (auth).
 
 ## What we are building
 
@@ -23,18 +23,18 @@ accounts and submit by URL.
 
 pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
 - `apps/web`: Next.js 16 App Router, Tailwind 4, Radix, next-intl. **Not started.**
-- `apps/api`: NestJS 12 modular monolith (API + worker from one codebase). Skeleton built; no worker yet.
+- `apps/api`: NestJS 12 modular monolith (API + worker from one codebase). Skeleton + auth built; no worker yet.
 - PostgreSQL 16 via Prisma 7 (stay off Prisma 8 until stable). Complex ledger queries: raw SQL in `$transaction`.
 - Jobs: pg-boss (Postgres-backed, no Redis). Files: S3-compatible (Cloudflare R2), presigned uploads.
 - Validation: Zod schemas in a shared package. Auth: own session auth in the API (argon2id,
-  httpOnly cookies, DB sessions, TOTP for admins).
+  httpOnly cookies, DB sessions, TOTP for admins). Details: ADR 0006 (proposed).
 - Business logic lives in the API and `packages/core`, **never in Next.js server actions**.
   The web app only calls the API.
 
 ## Layout
 
 ```
-apps/api           NestJS API: Zod config, Prisma module, error format, health, OpenAPI at /docs
+apps/api           NestJS API: config, Prisma, error format, health, OpenAPI at /docs, auth
 packages/contracts Zod schemas shared by API and web (error format, response shapes)
 packages/core   pure domain logic, no I/O: money, rewards, eligible views, campaign state machine
 packages/db     Prisma schema + migrations; ledger invariants also enforced in SQL
@@ -54,7 +54,10 @@ pnpm test             # vitest, all packages
 pnpm typecheck
 pnpm db:validate      # prisma validate
 pnpm --filter @reelpool/core test   # one package
+pnpm db:seed          # countries, roles, permissions (idempotent; run after migrate)
+pnpm db:grant-role <email> admin   # make a registered user staff (the only way to get admin)
 pnpm dev:api          # API on :4000 with watch; docs at http://localhost:4000/docs
+                      # emails (verification links) are printed to the API log in development
 RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on in CI)
 ```
 
@@ -67,6 +70,11 @@ RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on i
 - Routes live under `/v1`; `/health` (liveness) and `/health/ready` (DB check) are unprefixed.
 - Config is parsed once by `loadConfig` and injected with `@Inject(APP_CONFIG)`; never read
   `process.env` elsewhere. Add new env vars to the schema and `.env.example`.
+- **Every route needs a session unless marked `@Public()`.** Authorise with
+  `@RequirePermissions('campaign.approve')` (permission keys, never role names). Roles and
+  permissions live in `packages/core/src/access.ts`; change them there and run `pnpm db:seed`.
+  Get the caller with `@CurrentAuth()`. Staff (admin, super_admin) must pass TOTP per session.
+- Write security-relevant and money-relevant actions to `AuditService` inside the same transaction.
 
 CI (`.github/workflows/ci.yml`) runs validate, migrate deploy, the SQL invariants, typecheck and tests.
 
@@ -117,16 +125,20 @@ See `docs/adr/0002-money-and-rewards.md`, `docs/adr/0003-ledger-invariants-in-sq
 
 ## Status and next steps
 
-Done: monorepo + CI, `packages/core` (money, rewards, eligible views, state machine; tests
-passing), `packages/db` schema + migrations with SQL invariants, `packages/contracts`,
-`apps/api` skeleton (config, Prisma, error format, health, OpenAPI; tests passing).
+Done: monorepo + CI, `packages/core` (money, rewards, eligible views, state machine, access
+catalogue; tests passing), `packages/db` schema + migrations with SQL invariants + reference seed,
+`packages/contracts`, `apps/api` skeleton and auth (register, verify email, login, sessions,
+RBAC guard, admin TOTP; tested against a real database).
 
 Next (Phase 1, see `docs/roadmap.md`):
-1. Auth: register, verify email, login, sessions, RBAC guards, admin TOTP.
-2. Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page.
-3. Seed data (countries, roles, permissions, demo campaign).
+1. Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page.
+2. Demo campaign seed data.
 
-Blocked: Meta + TikTok app review; payments structure (lawyer/accountant).
+Not built yet in auth (ADR 0006): password reset, recovery codes, a real email provider
+(production refuses to start with the `log` adapter), breached-password check.
+
+Blocked: Meta + TikTok app review; payments structure (lawyer/accountant); email provider choice
+(Ghassan) before any deployed environment.
 
 ## Open questions (configurable defaults, not final)
 

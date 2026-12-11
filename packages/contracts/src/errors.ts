@@ -9,6 +9,10 @@ export const ERROR_CODES = [
   'VALIDATION_FAILED',
   'UNAUTHENTICATED',
   'FORBIDDEN',
+  /** Signed in, but the email address isn't verified yet. */
+  'EMAIL_NOT_VERIFIED',
+  /** Signed in, but this session must pass TOTP first (or enrol, if MFA isn't set up). */
+  'MFA_REQUIRED',
   'NOT_FOUND',
   'CONFLICT',
   'PAYLOAD_TOO_LARGE',

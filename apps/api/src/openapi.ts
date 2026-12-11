@@ -14,6 +14,7 @@ export function setupOpenApi(app: INestApplication, config: AppConfig): void {
       .setTitle(`${config.brandName} API`)
       .setDescription('Every non-2xx response uses the ErrorResponse body.')
       .setVersion('v1')
+      .addCookieAuth(config.nodeEnv === 'production' ? '__Host-sid' : 'sid')
       .build(),
   );
 

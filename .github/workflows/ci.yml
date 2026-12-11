@@ -22,6 +22,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:validate
       - run: pnpm --filter @reelpool/db migrate:deploy
+      - run: pnpm db:seed
       - run: psql "postgresql://reelpool:reelpool@localhost:5432/reelpool" -f packages/db/test/invariants.sql
       - run: pnpm typecheck
       - run: pnpm test

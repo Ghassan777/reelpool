@@ -14,7 +14,8 @@ proportion to verified eligible views. Launching in Lebanon.
 | `packages/core`: money, reward engine, eligible views, campaign state machine | Implemented, tests passing |
 | `packages/db`: PostgreSQL schema, migrations, ledger invariants in SQL | Implemented, migrations applied and invariants tested |
 | `packages/contracts`: shared Zod schemas (error format, health) | Implemented, tests passing |
-| `apps/api` (NestJS): config, Prisma, error format, health checks, OpenAPI | Skeleton implemented, tests passing. No auth or business endpoints yet |
+| `apps/api` (NestJS): config, Prisma, error format, health checks, OpenAPI | Implemented, tests passing |
+| Auth: sign-up, email verification, login, sessions, roles/permissions, admin TOTP | Implemented and tested against Postgres. Emails are printed to the log; no email provider yet. No password reset yet |
 | `apps/web` (Next.js) | Not started: Phase 1 next step |
 | Payments | Manual provider only; live processing disabled (`PAYMENTS_LIVE_ENABLED=false`) |
 
@@ -27,14 +28,16 @@ Node 22+, pnpm 10+ (or `corepack pnpm`), Docker (for local Postgres).
 ## Getting started
 
 ```bash
-cp .env.example .env
+cp .env.example .env      # then set SESSION_SECRET and TOKEN_ENCRYPTION_KEY (openssl rand -base64 32)
 pnpm install
 pnpm db:up                 # Postgres 16 in Docker
 pnpm db:migrate            # applies prisma/migrations, including SQL invariants
+pnpm db:seed               # countries, roles, permissions
 psql "postgresql://reelpool:reelpool@localhost:5432/reelpool" -f packages/db/test/invariants.sql
 pnpm test                  # unit tests
 pnpm typecheck
 pnpm dev:api               # API on http://localhost:4000, docs at /docs
+pnpm db:grant-role you@example.com admin   # after registering, to try the admin TOTP flow
 ```
 
 ## Layout

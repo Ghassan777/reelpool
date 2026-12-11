@@ -6,6 +6,7 @@ import {
   type ReadinessResponse,
   ReadinessResponseSchema,
 } from '@reelpool/contracts';
+import { Public } from '../auth/decorators.js';
 import { AppError } from '../common/app-error.js';
 import { openApiSchema } from '../common/openapi-schema.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -13,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const DB_CHECK_TIMEOUT_MS = 2000;
 
 @ApiTags('health')
+@Public()
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger(HealthController.name);

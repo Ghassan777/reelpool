@@ -7,12 +7,14 @@ import { z } from 'zod';
 import { configureApp } from '../src/app.js';
 import { AppModule } from '../src/app.module.js';
 import { AppError } from '../src/common/app-error.js';
+import { Public } from '../src/auth/decorators.js';
 import { ZodValidationPipe } from '../src/common/zod-validation.pipe.js';
 import { type AppConfig, loadConfig } from '../src/config/env.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 const CreateThing = z.object({ name: z.string().min(1), amountCents: z.int().nonnegative() });
 
+@Public()
 @Controller('test')
 class ProbeController {
   @Post('things')
@@ -39,6 +41,8 @@ const config: AppConfig = loadConfig({
   DATABASE_URL: 'postgresql://unused:unused@localhost:1/unused',
   BRAND_NAME: 'Reelpool',
   API_DOCS_ENABLED: 'true',
+  SESSION_SECRET: 'test-session-secret-at-least-32-chars',
+  TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
 });
 
 const fakePrisma = { $queryRaw: vi.fn(), $disconnect: vi.fn(), onModuleDestroy: vi.fn() };

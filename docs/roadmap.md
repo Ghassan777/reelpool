@@ -11,12 +11,15 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [x] Stack sign-off (ADR 0001) and GitHub repo
 - [x] USD only: currency fixed to USD in core and SQL (ADR 0005)
 - [x] NestJS API skeleton: Zod config, Prisma module, error format (shared in `packages/contracts`), `/health` + `/health/ready`, OpenAPI at `/docs`
-- [ ] Auth: register, verify email, login, sessions, RBAC guards, admin TOTP
+- [x] Auth: register, verify email, login, sessions, RBAC guards, admin TOTP (ADR 0006, proposed)
+- [ ] Auth follow-ups: password reset, admin recovery codes, breached-password check
 - [ ] Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page
-- [ ] Seed data (countries, roles, permissions, demo campaign)
+- [x] Seed data: countries (LB active; AE, SA inactive), roles, permissions (`pnpm db:seed`)
+- [ ] Seed data: demo campaign
 - [!] Meta app review — needs company privacy policy URL and a working OAuth demo
 - [!] TikTok app review — same
 - [!] Payments structure — needs Lebanese lawyer and accountant (ADR 0004)
+- [!] Email provider — needs a choice (e.g. Postmark, Resend, SES); production won't start without one
 
 ## Phase 2: Campaign core (weeks 3–5)
 - [ ] Business profile and team, campaign wizard with budget breakdown and preview

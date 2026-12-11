@@ -13,7 +13,9 @@
     "lint": "turbo run lint",
     "db:up": "docker compose up -d postgres",
     "db:migrate": "pnpm --filter @reelpool/db migrate:dev",
-    "db:validate": "pnpm --filter @reelpool/db validate"
+    "db:validate": "pnpm --filter @reelpool/db validate",
+    "db:seed": "turbo run build --filter=@reelpool/db && pnpm --filter @reelpool/db seed",
+    "db:grant-role": "pnpm --filter @reelpool/db grant-role"
   },
   "devDependencies": {
     "turbo": "^2.11.14",

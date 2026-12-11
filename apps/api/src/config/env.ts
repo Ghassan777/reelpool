@@ -17,7 +17,33 @@ const EnvSchema = z.object({
   API_DOCS_ENABLED: booleanString.optional(),
   /** Stays false until legal sign-off (ADR 0004). Nothing processes live payments yet. */
   PAYMENTS_LIVE_ENABLED: booleanString.default(false),
+
+  /** HMAC key for session and email-token hashes. Rotating it signs everyone out. */
+  SESSION_SECRET: z.string().min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
+  /** 32 bytes, base64. Encrypts TOTP secrets at rest (AES-256-GCM). */
+  TOKEN_ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64 (openssl rand -base64 32)'),
+  /** Absolute session lifetime, and idle timeout, for creators and businesses. */
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  SESSION_IDLE_DAYS: z.coerce.number().int().min(1).max(365).default(7),
+  /** Absolute session lifetime for staff (roles that require MFA). */
+  STAFF_SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+  /** Public URL of the web app; used to build links in emails. */
+  WEB_APP_URL: z.url().default('http://localhost:3000'),
+  /** `log` prints emails to the API log (development only). No real provider is integrated yet. */
+  EMAIL_PROVIDER: z.enum(['log']).default('log'),
+  EMAIL_FROM: z.email().default('no-reply@example.com'),
+  /** Number of reverse proxies in front of the API, so req.ip is the real client IP. */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+}).superRefine((e, ctx) => {
+  if (e.NODE_ENV === 'production' && e.EMAIL_PROVIDER === 'log') {
+    ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'log is for development only; configure a real provider' });
+  }
 });
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
@@ -27,6 +53,16 @@ export interface AppConfig {
   webOrigins: string[];
   apiDocsEnabled: boolean;
   paymentsLiveEnabled: boolean;
+  sessionSecret: string;
+  tokenEncryptionKey: Buffer;
+  sessionTtlMs: number;
+  sessionIdleMs: number;
+  staffSessionTtlMs: number;
+  webAppUrl: string;
+  email: { provider: 'log'; from: string };
+  trustProxy: number;
+  /** Always true from the environment; only tests may turn it off. */
+  rateLimit: boolean;
 }
 
 export class ConfigError extends Error {
@@ -54,5 +90,14 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     webOrigins: e.WEB_ORIGIN,
     apiDocsEnabled: e.API_DOCS_ENABLED ?? e.NODE_ENV !== 'production',
     paymentsLiveEnabled: e.PAYMENTS_LIVE_ENABLED,
+    sessionSecret: e.SESSION_SECRET,
+    tokenEncryptionKey: Buffer.from(e.TOKEN_ENCRYPTION_KEY, 'base64'),
+    sessionTtlMs: e.SESSION_TTL_DAYS * DAY_MS,
+    sessionIdleMs: e.SESSION_IDLE_DAYS * DAY_MS,
+    staffSessionTtlMs: e.STAFF_SESSION_TTL_HOURS * HOUR_MS,
+    webAppUrl: e.WEB_APP_URL.replace(/\/+$/, ''),
+    email: { provider: e.EMAIL_PROVIDER, from: e.EMAIL_FROM },
+    trustProxy: e.TRUST_PROXY,
+    rateLimit: true,
   };
 }
