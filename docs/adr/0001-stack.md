@@ -1,6 +1,6 @@
 # ADR 0001: TypeScript modular monolith
 
-Status: Proposed (awaiting founder sign-off)
+Status: Accepted (founder sign-off 2026-12-10)
 Date: 2026-12-10
 
 ## Decision

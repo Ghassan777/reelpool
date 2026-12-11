@@ -1,0 +1,139 @@
+# CLAUDE.md
+
+Context for Claude Code working in this repo. Keep it short; detail lives in `docs/`.
+Last updated 2026-12-11.
+
+## What we are building
+
+A performance-based creator rewards marketplace. A business funds a campaign with a fixed
+budget, the platform keeps a configurable commission, and the rest (the creator pool) is split
+among creators in proportion to **verified eligible views** on videos they post on their own
+accounts and submit by URL.
+
+- Launch market: Lebanon (USD campaigns, LBP display only). Later: UAE and KSA.
+- Platforms first: Instagram Reels and TikTok. Web first (EN + AR with RTL); Expo mobile later.
+- One codebase, one brand. **"Reelpool" is a placeholder name**: it lives in `BRAND_NAME` (.env)
+  and later one i18n key. Never hard-code the brand in UI copy; rename via find/replace on `reelpool`.
+- Commission, reward cap, minimum views and most business rules are **configurable**
+  (per campaign or in the `Setting` table), never constants baked into logic.
+- The core asset is trustworthy view verification. If businesses can't trust views or creators
+  can't trust payouts, the model fails.
+
+## Stack (ADR 0001, approved by Ghassan 2026-12-10)
+
+pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
+- `apps/web`: Next.js 16 App Router, Tailwind 4, Radix, next-intl. **Not started.**
+- `apps/api`: NestJS 12 modular monolith (API + worker from one codebase). **Not started.**
+- PostgreSQL 16 via Prisma 7 (stay off Prisma 8 until stable). Complex ledger queries: raw SQL in `$transaction`.
+- Jobs: pg-boss (Postgres-backed, no Redis). Files: S3-compatible (Cloudflare R2), presigned uploads.
+- Validation: Zod schemas in a shared package. Auth: own session auth in the API (argon2id,
+  httpOnly cookies, DB sessions, TOTP for admins).
+- Business logic lives in the API and `packages/core`, **never in Next.js server actions**.
+  The web app only calls the API.
+
+## Layout
+
+```
+packages/core   pure domain logic, no I/O: money, rewards, eligible views, campaign state machine
+packages/db     Prisma schema + migrations; ledger invariants also enforced in SQL
+docs/adr        architecture decisions (read before changing money, ledger, payments, stack)
+docs/roadmap.md phase plan with done / pending / blocked
+```
+
+## Commands
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm db:up            # Postgres 16 in Docker
+pnpm db:migrate       # prisma migrate dev (includes SQL invariants)
+psql "postgresql://reelpool:reelpool@localhost:5432/reelpool" -f packages/db/test/invariants.sql
+pnpm test             # vitest, all packages
+pnpm typecheck
+pnpm db:validate      # prisma validate
+pnpm --filter @reelpool/core test   # one package
+```
+
+CI (`.github/workflows/ci.yml`) runs validate, migrate deploy, the SQL invariants, typecheck and tests.
+
+## Money and rewards (non-negotiable)
+
+See `docs/adr/0002-money-and-rewards.md` and `docs/adr/0003-ledger-invariants-in-sql.md`.
+- Money is `bigint` minor units + ISO currency. Percentages are integer basis points. **No floats, ever.**
+- Commission = floor(budget × bps / 10000); the fractional unit goes to the creator pool.
+- Reward algorithm `pro-rata-capped-v1` in `packages/core/src/rewards.ts` is the **only** place
+  reward maths lives: min-views filter, water-filling cap at `maxShareBps`, largest-remainder
+  rounding (ties by views then id), unallocated pool reported, never revenue. Each run stores the
+  algorithm version and a SHA-256 of its canonical input so it can be replayed.
+- Revenue is recognised when rewards are finalised, not on funding.
+- Clients never send view counts, balances, commission or reward amounts. The server computes them.
+- Ledger: double-entry, every transaction sums to zero per currency (deferred trigger), has an
+  idempotency key, and posted entries are never edited (UPDATE/DELETE rejected). Corrections are
+  reversing entries. One FINAL reward calculation per campaign (partial unique index).
+  Ledger, view snapshots and audit log are append-only.
+- Changing the reward algorithm means a new version string, not editing v1.
+
+## Views and verification
+
+- Eligible views = views at measurement end minus a baseline snapshot taken at submission, on
+  approved submissions from connected accounts, minus views removed by fraud review. Neither API
+  gives per-day or per-country views, so we snapshot on a schedule and store raw API responses.
+- "Verified" only if both boundary snapshots came from a platform API. Manual evidence is labelled
+  "Manually reviewed", never "Verified".
+- Instagram: insights only for professional (Creator/Business) accounts connected via OAuth;
+  data can lag up to 48h. Creators must switch to a free Creator account.
+- TikTok: Login Kit + Display API `video.list` (gives `view_count`); requires TikTok app review.
+- Each platform sits behind a `SocialProvider` adapter. Meta and TikTok app reviews are blocked
+  on a company privacy policy URL and a working OAuth demo.
+- Audience geography can't be verified for MVP: it's a brief for creators, not a measured filter.
+
+## Payments (ADR 0004, proposed, pending lawyer + accountant)
+
+- Stripe doesn't onboard Lebanese entities (and Lebanon isn't a Global Payouts country); Tap isn't
+  taking new Lebanese merchants. BDL Basic Decision 13790 (Jan 2026) requires an EPSP licence
+  for wallets and non-bank payment processing.
+- Pilot plan: **no stored-value wallet or withdrawable balance.** Invoice the business for a
+  marketing service (bank transfer, local acquirer, Whish or OMT); pay creators service fees by
+  bank transfer, Whish or OMT. The ledger records obligations owed, not deposits.
+- `PaymentProvider` / `PayoutProvider` interfaces with a `manual` adapter (admin confirms with
+  reference and proof). Card adapters sandbox only. `PAYMENTS_LIVE_ENABLED=false` stays false
+  until legal sign-off.
+
+## Status and next steps
+
+Done: monorepo + CI, `packages/core` (money, rewards, eligible views, state machine; tests
+passing), `packages/db` schema + first migration with SQL invariants.
+
+Next (Phase 1, see `docs/roadmap.md`):
+1. NestJS API skeleton: config, Prisma module, error format, health check, OpenAPI.
+2. Auth: register, verify email, login, sessions, RBAC guards, admin TOTP.
+3. Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page.
+4. Seed data (countries, roles, permissions, demo campaign).
+
+Blocked: Meta + TikTok app review; payments structure (lawyer/accountant).
+
+## Open questions (configurable defaults, not final)
+
+- Per-creator cap: default 30% (`maxShareBps` 3000). Ghassan hasn't confirmed it; 25–30% was proposed.
+- Minimum eligible views: default 1,000.
+- Commission on unspent pool refunded (proposed). Unspent pool refunded or rolled over, business chooses.
+- Creators 18+ for MVP (legal to confirm). Content reuse by businesses: per-campaign toggle, off by default.
+- Creator deletes a video mid-campaign: eligible views freeze at last snapshot, submission flagged.
+
+## MVP scope guard
+
+The original spec lists 150+ features. Hold to the roadmap phases. Not in MVP: referrals,
+agencies, sales commissions, mobile app. Anything else is a phase-2 decision; ask first.
+
+## Working with Ghassan
+
+- Ghassan is a software engineer and the founder. Act as a technical cofounder: challenge weak
+  decisions, give a recommendation rather than a menu, and move to implementation fast. No
+  endless planning.
+- **Ask before** consequential payment, security, legal, irreversible DB (destructive migrations,
+  data deletes) or major architecture decisions. Record accepted decisions as a new ADR.
+- Nothing is mocked: if something isn't listed as implemented, it doesn't exist yet. Don't claim
+  features that aren't built. Update `docs/roadmap.md` and this file when status changes.
+- Keep `packages/core` pure (no I/O) and fully tested; any money or ledger change needs tests,
+  and ledger rules must hold in SQL as well as in code.
+- Timezone: Asia/Beirut.
