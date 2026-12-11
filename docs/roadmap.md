@@ -23,7 +23,7 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [!] Email provider — deferred until there is budget (Postmark recommended); production won't start without one, development prints emails to the API log
 
 ## Phase 2: Campaign core (weeks 3–5)
-- [ ] Business profile and team
+- [x] Business profile and team: create/edit profile, invite by email (Manager/Viewer), roles, last-owner protection; web screens in EN/AR
 - [ ] Campaign wizard with budget breakdown and preview
 - [ ] Demo campaign seed data
 - [ ] Admin campaign approval; manual funding confirmation posts ledger entries

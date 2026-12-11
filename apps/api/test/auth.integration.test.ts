@@ -1,36 +1,16 @@
-import { randomUUID } from 'node:crypto';
 import { Controller, Get, type INestApplication, Module } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { ErrorResponseSchema, MeResponseSchema } from '@reelpool/contracts';
 import { createPrismaClient } from '@reelpool/db';
 import { seedReferenceData } from '@reelpool/db/seed';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { configureApp } from '../src/app.js';
-import { AppModule } from '../src/app.module.js';
 import { RequirePermissions } from '../src/auth/decorators.js';
 import { totpCodeAt } from '../src/auth/totp.js';
 import { type AppConfig, loadConfig } from '../src/config/env.js';
-import { EMAIL_SENDER, type EmailMessage, type EmailSender } from '../src/email/email.sender.js';
+import { buildApp as buildE2eApp, dbTestsEnabled, ORIGIN, PASSWORD, RecordingEmailSender, testDomain } from './e2e-helpers.js';
 import { TEST_SECRETS } from './helpers.js';
 
-// Needs a migrated Postgres at DATABASE_URL. Always runs in CI; locally set RUN_DB_TESTS=1.
-const enabled = Boolean(process.env['CI'] || process.env['RUN_DB_TESTS']);
-
-class RecordingEmailSender implements EmailSender {
-  readonly sent: EmailMessage[] = [];
-  async send(m: EmailMessage): Promise<void> {
-    this.sent.push(m);
-  }
-  lastTo(to: string): EmailMessage | undefined {
-    return this.sent.filter((m) => m.to === to).at(-1);
-  }
-  tokenFor(to: string): string {
-    const match = this.lastTo(to)?.text.match(/token=([A-Za-z0-9_-]+)/);
-    if (!match?.[1]) throw new Error(`No verification link emailed to ${to}`);
-    return match[1];
-  }
-}
+const enabled = dbTestsEnabled;
 
 @Controller('probe')
 class ProbeController {
@@ -55,21 +35,10 @@ class ProbeController {
 @Module({ controllers: [ProbeController] })
 class ProbeModule {}
 
-const DOMAIN = `${randomUUID().slice(0, 8)}.example.test`;
+const DOMAIN = testDomain();
 const email = (name: string) => `${name}@${DOMAIN}`;
-const PASSWORD = 'correct horse battery staple';
-const ORIGIN = 'http://localhost:3000';
 
-async function buildApp(config: AppConfig, emails: RecordingEmailSender): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config), ProbeModule] })
-    .overrideProvider(EMAIL_SENDER)
-    .useValue(emails)
-    .compile();
-  const app = moduleRef.createNestApplication({ logger: false });
-  configureApp(app, config);
-  await app.init();
-  return app;
-}
+const buildApp = (config: AppConfig, emails: RecordingEmailSender) => buildE2eApp(config, emails, [ProbeModule]);
 
 function errorCode(body: unknown): string {
   return ErrorResponseSchema.parse(body).error.code;

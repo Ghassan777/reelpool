@@ -6,7 +6,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { ApiError, api } from '@/lib/api';
 import { AuthHeading } from './auth-shell';
 import { FormError } from './form-error';
@@ -16,6 +16,7 @@ import { useErrorMessage } from './use-error-message';
 /** The signed-in home for now. Signed-out visitors are sent to /login. */
 export function AccountView() {
   const t = useTranslations('auth');
+  const tb = useTranslations('business');
   const errorMessage = useErrorMessage();
   const router = useRouter();
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -102,6 +103,11 @@ export function AccountView() {
       </Card>
 
       <div className="flex flex-wrap gap-3">
+        {verified && me.roles.some((r) => r.key === 'business') ? (
+          <Button asChild>
+            <Link href="/business">{tb('nav')}</Link>
+          </Button>
+        ) : null}
         <Button
           variant="secondary"
           disabled={busy}

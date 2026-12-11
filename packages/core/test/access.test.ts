@@ -33,7 +33,7 @@ describe('access catalogue', () => {
 
   it('unions permissions across roles and ignores unknown roles', () => {
     expect([...permissionsFor(['creator', 'business'])].sort()).toEqual(
-      ['campaign.create', 'campaign.join', 'campaign.manage_own', 'submission.create'],
+      ['business.create', 'campaign.create', 'campaign.join', 'campaign.manage_own', 'submission.create'],
     );
     expect(permissionsFor(['ghost']).size).toBe(0);
   });

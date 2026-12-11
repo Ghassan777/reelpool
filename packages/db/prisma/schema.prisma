@@ -227,8 +227,28 @@ model Business {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
-  members   BusinessMember[]
-  campaigns Campaign[]
+  members     BusinessMember[]
+  invitations BusinessInvitation[]
+  campaigns   Campaign[]
+}
+
+/// Pending team invitation. Only a hash of the emailed token is stored. Role is never OWNER (SQL CHECK).
+model BusinessInvitation {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  businessId  String             @db.Uuid
+  email       String // normalised like User.email
+  role        BusinessMemberRole
+  tokenHash   String             @unique
+  invitedById String             @db.Uuid
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime           @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([email])
 }
 
 enum BusinessMemberRole {

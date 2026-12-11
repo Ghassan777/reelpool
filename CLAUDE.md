@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Context for Claude Code working in this repo. Keep it short; detail lives in `docs/`.
-Last updated 2026-12-11 (web auth screens).
+Last updated 2026-12-11 (business profile and team).
 
 ## What we are building
 
@@ -77,6 +77,8 @@ RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on i
   permissions live in `packages/core/src/access.ts`; change them there and run `pnpm db:seed`.
   Get the caller with `@CurrentAuth()`. Staff (admin, super_admin) must pass TOTP per session.
 - Write security-relevant and money-relevant actions to `AuditService` inside the same transaction.
+- Inside a business, authorise with `canInBusiness(role, action)` from `packages/core`
+  (`business-access.ts`); non-members get 404, not 403. Validate route ids with `UuidParamPipe`.
 
 ## Web conventions
 
@@ -147,10 +149,11 @@ Done: monorepo + CI, `packages/core` (money, rewards, eligible views, state mach
 catalogue; tests passing), `packages/db` schema + migrations with SQL invariants + reference seed,
 `packages/contracts`, `apps/api` skeleton and auth (register, verify email, login, sessions,
 RBAC guard, admin TOTP; tested against a real database), `apps/web` landing page and auth
-screens in EN/AR (sign up, verify email, log in with TOTP, account).
+screens in EN/AR (sign up, verify email, log in with TOTP, account), business profile and team
+(invitations, Owner/Manager/Viewer roles, last owner can't leave) in API and web.
 
-Next (Phase 2, see `docs/roadmap.md`): business profile and team, then the campaign wizard,
-admin approval, creator discovery.
+Next (Phase 2, see `docs/roadmap.md`): campaign wizard with budget breakdown, then admin
+approval and manual funding (first ledger postings), creator discovery.
 
 Not built yet in auth (ADR 0006): password reset, recovery codes, a real email provider
 (production refuses to start with the `log` adapter), breached-password check.

@@ -9,12 +9,13 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/login'>)
   return { title: `${t('auth.login.title')} · ${t('common.brand')}`, robots: { index: false } };
 }
 
-export default async function Page({ params }: PageProps<'/[locale]/login'>) {
+export default async function Page({ params, searchParams }: PageProps<'/[locale]/login'>) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const next = (await searchParams)['next'];
   return (
     <AuthShell>
-      <LoginForm />
+      <LoginForm next={typeof next === 'string' ? next : undefined} />
     </AuthShell>
   );
 }

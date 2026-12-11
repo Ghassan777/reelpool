@@ -17,6 +17,7 @@ proportion to verified eligible views. Launching in Lebanon.
 | `apps/api` (NestJS): config, Prisma, error format, health checks, OpenAPI | Implemented, tests passing |
 | Auth: sign-up, email verification, login, sessions, roles/permissions, admin TOTP | Implemented and tested against Postgres. Emails are printed to the log; no email provider yet. No password reset yet |
 | `apps/web` (Next.js): EN/AR with RTL, landing page, sign up, verify email, log in (with admin TOTP), account | Implemented |
+| Business profile and team (invitations, Owner/Manager/Viewer) | Implemented in API and web |
 | Payments | Manual provider only; live processing disabled (`PAYMENTS_LIVE_ENABLED=false`) |
 
 Nothing in this repo is mocked. Anything not listed above as implemented does not exist yet.

@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   'campaign.join',
   'submission.create',
   // businesses
+  'business.create',
   'campaign.create',
   'campaign.manage_own',
   // operations (admin)
@@ -59,7 +60,7 @@ export const ROLES: Readonly<Record<RoleKey, RoleDefinition>> = {
     name: 'Business',
     requiresMfa: false,
     selfAssignable: true,
-    permissions: ['campaign.create', 'campaign.manage_own'],
+    permissions: ['business.create', 'campaign.create', 'campaign.manage_own'],
   },
   admin: {
     key: 'admin',

@@ -193,5 +193,74 @@
     "countryClosed": "Sign-up isn't open in this country yet.",
     "code": "Enter the 6-digit code.",
     "reference": "Reference: {id}"
+  },
+  "business": {
+    "title": "Your business",
+    "nav": "Your business",
+    "notBusiness": "Business features are for business accounts.",
+    "create": {
+      "title": "Set up your business",
+      "subtitle": "Tell creators who you are. You can change this later.",
+      "submit": "Create business"
+    },
+    "fields": {
+      "legalName": "Legal name",
+      "legalNameHint": "As registered, e.g. \"Cedar Coffee SAL\".",
+      "displayName": "Display name",
+      "displayNameHint": "What creators see.",
+      "website": "Website",
+      "websiteHint": "Optional. Starts with https://",
+      "country": "Country"
+    },
+    "profile": {
+      "title": "Profile",
+      "save": "Save changes",
+      "saved": "Saved.",
+      "status": "Verification",
+      "statuses": {
+        "UNVERIFIED": "Not verified",
+        "PENDING": "Under review",
+        "VERIFIED": "Verified",
+        "REJECTED": "Rejected"
+      },
+      "legalLocked": "The legal name of a verified business can only be changed by support."
+    },
+    "team": {
+      "title": "Team",
+      "you": "you",
+      "leave": "Leave",
+      "remove": "Remove",
+      "pending": "Invited",
+      "expires": "Link expires {date}",
+      "revoke": "Cancel invitation",
+      "inviteTitle": "Invite someone",
+      "invite": "Send invitation",
+      "invited": "Invitation sent to {email}.",
+      "lastOwner": "A business needs at least one owner. Make someone else an owner first.",
+      "alreadyMember": "This person is already on the team.",
+      "roleLabel": "Role"
+    },
+    "roles": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "VIEWER": "Viewer"
+    },
+    "roleHints": {
+      "MANAGER": "Edits the profile and runs campaigns",
+      "VIEWER": "Can see everything, change nothing"
+    },
+    "invite": {
+      "title": "Team invitation",
+      "body": "{business} invited you to join as {role}.",
+      "accept": "Accept invitation",
+      "accepted": "You've joined {business}.",
+      "open": "Open business",
+      "signedOut": "Log in or create an account with the email address this invitation was sent to, then open the link again.",
+      "logIn": "Log in",
+      "register": "Create account",
+      "notForYou": "This invitation was sent to {email}. Log in with that address to accept it.",
+      "invalid": "This invitation is invalid, has expired, or was already used.",
+      "verifyFirst": "Confirm your email address first, then open the invitation link again."
+    }
   }
 }

@@ -13,7 +13,12 @@ import { FormError } from './form-error';
 import { MfaStep } from './mfa-step';
 import { useErrorMessage } from './use-error-message';
 
-export function LoginForm() {
+/** Only same-site paths, so ?next= can't send people to another website. */
+function safeNext(next: string | undefined): string {
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/account';
+}
+
+export function LoginForm({ next }: { next?: string | undefined }) {
   const t = useTranslations('auth');
   const te = useTranslations('errors');
   const errorMessage = useErrorMessage();
@@ -43,7 +48,7 @@ export function LoginForm() {
     try {
       const me = await api('/auth/login', { method: 'POST', body: parsed.data, schema: MeResponseSchema });
       if (me.session.mfaRequired && !me.session.mfaPassed) setPendingMfa(me);
-      else router.push('/account');
+      else router.push(safeNext(next));
     } catch (e) {
       setFormError({
         message: errorMessage(e, { UNAUTHENTICATED: te('invalidCredentials'), FORBIDDEN: te('accountInactive') }),
@@ -58,7 +63,7 @@ export function LoginForm() {
     return (
       <MfaStep
         me={pendingMfa}
-        onPassed={() => router.push('/account')}
+        onPassed={() => router.push(safeNext(next))}
         onSignedOut={() => {
           setPendingMfa(null);
           setPassword('');
