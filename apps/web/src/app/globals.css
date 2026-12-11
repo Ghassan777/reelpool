@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Components use only these semantic names (bg-surface, text-ink-muted,
+ * bg-brand ...), never raw colours, so a rebrand is a change here and nowhere else.
+ */
+@theme {
+  --color-canvas: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #efede6;
+  --color-ink: #16151a;
+  --color-ink-muted: #5c5a66;
+  --color-ink-subtle: #8a8894;
+  --color-line: #e4e1d8;
+  --color-line-strong: #cdc9bd;
+
+  --color-brand: #5a3df0;
+  --color-brand-strong: #4527d6;
+  --color-brand-soft: #ece8fe;
+  --color-on-brand: #ffffff;
+
+  --color-success: #13723a;
+  --color-success-soft: #e3f4e9;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-warning: #9a5b00;
+  --color-warning-soft: #fdf3e1;
+
+  --color-focus: #5a3df0;
+
+  --font-sans: var(--font-latin), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-card: 0 1px 2px rgb(22 21 26 / 0.04), 0 4px 16px rgb(22 21 26 / 0.04);
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* Arabic needs more line height and no letter-spacing (tracking breaks joined script). */
+  html[dir="rtl"] {
+    line-height: 1.7;
+  }
+  html[dir="rtl"] * {
+    letter-spacing: 0 !important;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

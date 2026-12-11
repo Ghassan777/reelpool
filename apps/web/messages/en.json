@@ -1,0 +1,105 @@
+{
+  "common": {
+    "brand": "Reelpool",
+    "getStarted": "Get started",
+    "logIn": "Log in",
+    "languageName": "English",
+    "switchLanguage": "العربية",
+    "switchLanguageLabel": "Switch to Arabic",
+    "skipToContent": "Skip to content",
+    "example": "Example"
+  },
+  "nav": {
+    "howItWorks": "How it works",
+    "businesses": "For businesses",
+    "creators": "For creators",
+    "trust": "Trust"
+  },
+  "home": {
+    "metaTitle": "{brand}: pay creators for real views",
+    "metaDescription": "Businesses fund a campaign with a fixed budget. Creators post on their own Instagram and TikTok. The pool is split by verified views.",
+    "hero": {
+      "badge": "Launching soon in Lebanon",
+      "title": "Pay for views, not promises.",
+      "subtitle": "Businesses fund a campaign with a fixed budget. Creators post on their own Instagram Reels and TikTok. The creator pool is split by verified views, so every dollar follows real attention.",
+      "ctaBusiness": "I'm a business",
+      "ctaCreator": "I'm a creator"
+    },
+    "example": {
+      "label": "Example campaign",
+      "pool": "Creator pool",
+      "views": "{count} views",
+      "share": "{percent} of views",
+      "caption": "Each creator earns their share of the pool in proportion to their eligible views.",
+      "creator": "Creator {n}"
+    },
+    "how": {
+      "title": "How it works",
+      "subtitle": "One campaign, two sides, one simple rule: more real views, bigger share.",
+      "businesses": {
+        "title": "For businesses",
+        "step1": {
+          "title": "Fund a campaign",
+          "body": "Set a fixed budget. You never pay more than you fund."
+        },
+        "step2": {
+          "title": "Write the brief",
+          "body": "Tell creators what to make, the rules, and when the campaign runs."
+        },
+        "step3": {
+          "title": "Pay for results",
+          "body": "The pool is split by verified views. You get a clear report of every view and payout."
+        }
+      },
+      "creators": {
+        "title": "For creators",
+        "step1": {
+          "title": "Pick a campaign",
+          "body": "Browse open campaigns and join the ones that fit your audience."
+        },
+        "step2": {
+          "title": "Post on your own account",
+          "body": "Publish on your Instagram or TikTok and submit the link."
+        },
+        "step3": {
+          "title": "Earn your share",
+          "body": "Your share of the pool grows with your eligible views."
+        }
+      }
+    },
+    "trust": {
+      "title": "Built on views you can trust",
+      "subtitle": "If businesses can't trust the views, or creators can't trust the payouts, nothing else matters.",
+      "source": {
+        "title": "Measured at the source",
+        "body": "Views come from the Instagram and TikTok APIs, counted from the moment a video is submitted to the end of the campaign."
+      },
+      "labels": {
+        "title": "Honest labels",
+        "body": "A number is shown as \"Verified\" only when it comes from the platform itself. Anything checked by hand is labelled \"Manually reviewed\"."
+      },
+      "fair": {
+        "title": "A fair split",
+        "body": "No single creator can take more than a set share of the pool, and suspicious views are reviewed and removed."
+      },
+      "money": {
+        "title": "Every dollar accounted for",
+        "body": "Payouts are calculated by the server and recorded in a double-entry ledger. Money that isn't allocated is reported back, never kept."
+      }
+    },
+    "cta": {
+      "title": "Be part of the launch",
+      "body": "We're onboarding the first businesses and creators in Lebanon.",
+      "button": "Create your account"
+    },
+    "footer": {
+      "markets": "Launching in Lebanon. UAE and Saudi Arabia to follow.",
+      "rights": "© {year} {brand}"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you're looking for doesn't exist or has moved.",
+    "home": "Back to home"
+  }
+}

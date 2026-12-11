@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Context for Claude Code working in this repo. Keep it short; detail lives in `docs/`.
-Last updated 2026-12-11 (auth).
+Last updated 2026-12-11 (web skeleton).
 
 ## What we are building
 
@@ -22,7 +22,7 @@ accounts and submit by URL.
 ## Stack (ADR 0001, approved by Ghassan 2026-12-10)
 
 pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
-- `apps/web`: Next.js 16 App Router, Tailwind 4, Radix, next-intl. **Not started.**
+- `apps/web`: Next.js 16 App Router, Tailwind 4, Radix, next-intl. Skeleton + landing page built.
 - `apps/api`: NestJS 12 modular monolith (API + worker from one codebase). Skeleton + auth built; no worker yet.
 - PostgreSQL 16 via Prisma 7 (stay off Prisma 8 until stable). Complex ledger queries: raw SQL in `$transaction`.
 - Jobs: pg-boss (Postgres-backed, no Redis). Files: S3-compatible (Cloudflare R2), presigned uploads.
@@ -35,6 +35,7 @@ pnpm + Turborepo monorepo, strict TypeScript, Node 22+.
 
 ```
 apps/api           NestJS API: config, Prisma, error format, health, OpenAPI at /docs, auth
+apps/web           Next.js web app: tokens in src/app/globals.css, UI in src/components/ui, copy in messages/{en,ar}.json
 packages/contracts Zod schemas shared by API and web (error format, response shapes)
 packages/core   pure domain logic, no I/O: money, rewards, eligible views, campaign state machine
 packages/db     Prisma schema + migrations; ledger invariants also enforced in SQL
@@ -57,6 +58,7 @@ pnpm --filter @reelpool/core test   # one package
 pnpm db:seed          # countries, roles, permissions (idempotent; run after migrate)
 pnpm db:grant-role <email> admin   # make a registered user staff (the only way to get admin)
 pnpm dev:api          # API on :4000 with watch; docs at http://localhost:4000/docs
+pnpm dev:web          # web app on http://localhost:3000 (/en and /ar)
                       # emails (verification links) are printed to the API log in development
 RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on in CI)
 ```
@@ -75,6 +77,16 @@ RUN_DB_TESTS=1 pnpm test   # also run API tests against the real DB (always on i
   permissions live in `packages/core/src/access.ts`; change them there and run `pnpm db:seed`.
   Get the caller with `@CurrentAuth()`. Staff (admin, super_admin) must pass TOTP per session.
 - Write security-relevant and money-relevant actions to `AuditService` inside the same transaction.
+
+## Web conventions
+
+- All copy lives in `apps/web/messages/en.json` and `ar.json` (same keys, same placeholders; a test
+  enforces it). The brand appears only in `common.brand`; pass it as `{brand}`.
+- Layout uses logical utilities (`ms-`, `pe-`, `start-`, `text-start`) so Arabic mirrors; flip
+  directional icons with `rtl:-scale-x-100`. Use semantic colour tokens, never raw colours.
+- Show money with `<Usd minor={cents} />` (same "$1,500" in both languages). The web app never
+  computes money or rewards; it displays what the API returns.
+- Arabic copy is a first draft by Claude: needs a native review before launch (Phase 5).
 
 CI (`.github/workflows/ci.yml`) runs validate, migrate deploy, the SQL invariants, typecheck and tests.
 
@@ -131,7 +143,7 @@ catalogue; tests passing), `packages/db` schema + migrations with SQL invariants
 RBAC guard, admin TOTP; tested against a real database).
 
 Next (Phase 1, see `docs/roadmap.md`):
-1. Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page.
+1. Web auth screens: sign up, verify email, log in, account.
 2. Demo campaign seed data.
 
 Not built yet in auth (ADR 0006): password reset, recovery codes, a real email provider

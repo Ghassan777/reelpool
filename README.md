@@ -16,7 +16,7 @@ proportion to verified eligible views. Launching in Lebanon.
 | `packages/contracts`: shared Zod schemas (error format, health) | Implemented, tests passing |
 | `apps/api` (NestJS): config, Prisma, error format, health checks, OpenAPI | Implemented, tests passing |
 | Auth: sign-up, email verification, login, sessions, roles/permissions, admin TOTP | Implemented and tested against Postgres. Emails are printed to the log; no email provider yet. No password reset yet |
-| `apps/web` (Next.js) | Not started: Phase 1 next step |
+| `apps/web` (Next.js): tokens, UI primitives, EN/AR with RTL, landing page | Implemented. Sign-up and login screens next |
 | Payments | Manual provider only; live processing disabled (`PAYMENTS_LIVE_ENABLED=false`) |
 
 Nothing in this repo is mocked. Anything not listed above as implemented does not exist yet.
@@ -37,6 +37,7 @@ psql "postgresql://reelpool:reelpool@localhost:5432/reelpool" -f packages/db/tes
 pnpm test                  # unit tests
 pnpm typecheck
 pnpm dev:api               # API on http://localhost:4000, docs at /docs
+pnpm dev:web               # website on http://localhost:3000
 pnpm db:grant-role you@example.com admin   # after registering, to try the admin TOTP flow
 ```
 
@@ -44,7 +45,7 @@ pnpm db:grant-role you@example.com admin   # after registering, to try the admin
 
 ```
 apps/api         NestJS API (skeleton)
-apps/web         Next.js web app (not started)
+apps/web         Next.js web app (EN/AR)
 packages/contracts  Zod schemas shared by API and web
 packages/core    pure domain logic, no I/O; the only place reward maths lives
 packages/db      Prisma schema + migrations; ledger rules enforced in SQL too

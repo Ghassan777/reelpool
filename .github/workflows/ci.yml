@@ -26,3 +26,4 @@ jobs:
       - run: psql "postgresql://reelpool:reelpool@localhost:5432/reelpool" -f packages/db/test/invariants.sql
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build

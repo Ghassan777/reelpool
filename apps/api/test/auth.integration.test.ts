@@ -77,9 +77,10 @@ function errorCode(body: unknown): string {
 
 describe.runIf(enabled)('auth (real database)', () => {
   const databaseUrl = process.env['DATABASE_URL'] ?? '';
-  const config = { ...loadConfig({ ...process.env, ...TEST_SECRETS, NODE_ENV: 'test', BRAND_NAME: 'Reelpool' }), rateLimit: false };
   const emails = new RecordingEmailSender();
-  const prisma = createPrismaClient(databaseUrl);
+  // Created in beforeAll, not here: this body also runs when the suite is skipped (no database).
+  let config: AppConfig;
+  let prisma: ReturnType<typeof createPrismaClient>;
   let app: INestApplication;
 
   const agent = () => request.agent(app.getHttpServer());
@@ -106,6 +107,8 @@ describe.runIf(enabled)('auth (real database)', () => {
   }
 
   beforeAll(async () => {
+    config = { ...loadConfig({ ...process.env, ...TEST_SECRETS, NODE_ENV: 'test', BRAND_NAME: 'Reelpool' }), rateLimit: false };
+    prisma = createPrismaClient(databaseUrl);
     await seedReferenceData(databaseUrl);
     app = await buildApp(config, emails);
   });

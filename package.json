@@ -8,6 +8,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev:api": "turbo run dev --filter=@reelpool/api",
+    "dev:web": "turbo run dev --filter=@reelpool/web",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",

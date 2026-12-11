@@ -9,3 +9,5 @@ coverage/
 *.log
 packages/db/generated/
 .DS_Store
+apps/web/next-env.d.ts
+*.tsbuildinfo

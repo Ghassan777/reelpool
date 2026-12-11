@@ -13,7 +13,8 @@ Legend: [x] done · [ ] pending · [!] blocked (reason given)
 - [x] NestJS API skeleton: Zod config, Prisma module, error format (shared in `packages/contracts`), `/health` + `/health/ready`, OpenAPI at `/docs`
 - [x] Auth: register, verify email, login, sessions, RBAC guards, admin TOTP (ADR 0006)
 - [ ] Auth follow-ups: password reset, admin recovery codes, breached-password check
-- [ ] Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page
+- [x] Next.js web skeleton: design tokens, primitives, EN/AR with RTL, landing page
+- [ ] Web auth screens: sign up, verify email, log in, account
 - [x] Seed data: countries (LB active; AE, SA inactive), roles, permissions (`pnpm db:seed`)
 - [ ] Seed data: demo campaign
 - [!] Meta app review — needs company privacy policy URL and a working OAuth demo
